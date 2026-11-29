@@ -550,19 +550,6 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
   .ag-row-date { font-size: 11px; color: var(--text-muted); min-width: 52px; font-weight: 800; }
   .ag-row-teams { flex: 1; font-size: 13px; font-weight: 800; color: #fff; }
   .ag-row-res { font-weight: 900; font-size: 14px; color: var(--mob-gold); white-space: nowrap; }
-  .mc-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 6px 0; }
-  .mc-j { background: var(--card-dark); border-radius: 8px; padding: 6px 2px; text-align: center; font-size: 11px; color: #cbd5e1; }
-  .mc-j b { display: block; font-size: 16px; color: #fff; }
-  .mc-j.odd { outline: 2px solid var(--mob-gold); }
-  .mc-j.odd b { color: var(--mob-gold); }
-  .mc-flag { background: var(--card-dark); border-left: 4px solid #ef4444; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; font-size: 12px; color: #e6ece8; }
-  .mc-flag small { display: block; color: #fca5a5; margin-top: 2px; }
-  .pg-gallery { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; margin: 8px 0; }
-  .pg-fig { flex: 0 0 88%; margin: 0; scroll-snap-align: start; position: relative; }
-  .pg-fig .news-media { height: 200px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15); cursor: zoom-in; }
-  .pg-fig .news-media img { position: relative; display: block; width: 100%; height: 100%; object-fit: contain; }
-  .pg-fig figcaption { font-size: 11px; color: #cbd5e1; margin-top: 4px; }
-  .pg-adm { position: absolute; top: 4px; right: 4px; background: rgba(0,0,0,0.65); border-radius: 8px; z-index: 2; }
   .cal-btn { background: transparent; color: var(--mob-gold); border: 1.5px solid var(--mob-gold); border-radius: 20px; padding: 8px 18px; font-weight: 900; font-size: 13px; cursor: pointer; }
   .cal-mini { background: none; border: none; cursor: pointer; font-size: 14px; padding: 0 0 0 4px; vertical-align: middle; }
   .cal-choice { display: block; width: 100%; margin: 8px 0; padding: 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15); background: var(--card-dark); color: #fff; font-weight: 800; font-size: 14px; cursor: pointer; text-align: left; }
@@ -932,7 +919,6 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
 
     <div class="toolbar" id="rencontres-admin-toolbar" style="display:none;">
       <button type="button" onclick="handleBtnAddMatch(event)">➕ Ajouter un match</button>
-<button type="button" onclick="matchCheckOpen()">🔍 Vérifier les matchs</button>
       <button type="button" onclick="handleBtnExport(event)">💾 Exporter</button>
       <button type="button" onclick="document.getElementById('importChampFile').click()">📂 Importer (Matchs)</button>
       <input type="file" id="importChampFile" accept=".json" style="display:none" onchange="importData(event, currentRencontreView === 'coupe' ? 'coupe' : 'championnat')">
@@ -1291,7 +1277,6 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
     <div class="modal-content">
       <span class="modal-close" onclick="closeModal('modalStadeInfo')">×</span>
       <h3>🏟️ L'ANTRE SACRÉ DES CRABES</h3>
-<div id="stadeGallery"></div>
       <p style="font-size:12px; line-height:1.6; margin-bottom:10px; color:#d1d5db;">Véritable cœur battant du sport à Béjaïa et temple incontesté de la ferveur populaire, le <strong>Stade de l'Unité Maghrébine</strong> s'impose comme l'enceinte sportive de référence de la région. Situé au sein du complexe sportif de l'OPOW sur le Boulevard de la Soummam (Code postal : 06000), ce stade omnisports vibre au rythme des exploits des deux clubs phares de la ville, la JSM Béjaïa et le MO Béjaïa (MOB).</p>
       
       <h4 style="color:var(--mob-gold); font-size:13px; margin-bottom:5px;">📋 Fiche technique</h4>
@@ -1629,35 +1614,6 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
       <h3 id="agendaJourTitre">Match</h3>
       <div id="agendaJourBody"></div>
       <div class="modal-actions"><button class="btn-cancel" onclick="closeModal('modalAgendaJour')">Fermer</button></div>
-    </div>
-  </div>
-
-  <div class="modal" id="modalMatchCheck">
-    <div class="modal-content">
-      <span class="modal-close" onclick="closeModal('modalMatchCheck')">×</span>
-      <h3>🔍 Vérification des matchs</h3>
-      <div id="matchCheckBody"></div>
-      <div class="modal-actions"><button class="btn-cancel" onclick="closeModal('modalMatchCheck')">Fermer</button></div>
-    </div>
-  </div>
-
-  <div class="modal" id="modalPageImg">
-    <div class="modal-content">
-      <span class="modal-close" onclick="closeModal('modalPageImg')">×</span>
-      <h3>🖼️ Image</h3>
-      <label>Lien de l'image (https://... ou nom d'un fichier envoyé sur GitHub, par exemple stade1.jpg) <input type="text" id="pageImgUrl" placeholder="stade1.jpg"></label>
-      <label>Légende (facultative) <input type="text" id="pageImgLegende" placeholder="Ex : Le stade un jour de match"></label>
-      <div class="modal-actions">
-        <button class="btn-cancel" onclick="closeModal('modalPageImg')">Annuler</button>
-        <button onclick="pageImgSave()">Enregistrer</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal" id="modalImgZoom">
-    <div class="modal-content">
-      <span class="modal-close" onclick="closeModal('modalImgZoom')">×</span>
-      <div id="imgZoomBody"></div>
     </div>
   </div>
 
@@ -2033,8 +1989,6 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
     let calCurrent = null;
     let agendaMonth = null;
     let agendaFilter = 'all';
-    let pageImgEditing = null;
-    let mercatoAutoCache = [];
     let calNextMatch = null;
     let calNextType = 'championnat';
     let deepLinkDone = false;
@@ -2046,13 +2000,6 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
     const CRAB_IMG = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#101612"/><filter id="g"><feColorMatrix type="hueRotate" values="110"/></filter><text x="50" y="70" font-size="64" text-anchor="middle" filter="url(#g)">🦀</text></svg>');
     const CREST_URL = 'https://upload.wikimedia.org/wikipedia/commons/3/37/MO_Bejaia_logo.png';
     const FOOTER_DEFAULT = {"textes": {"colClub": "🦀 Le Club", "colReseaux": "🌐 Nos Réseaux", "colContact": "📞 Contact", "titre": "MOBISTES • La Maison des Crabes", "description": "Site indépendant des supporters, par les supporters @mustaphamobiste. Ferveur & Passion 🦀", "mention": "Ce site est géré par des supporters bénévoles. Il n'est pas affilié officiellement au MO Béjaïa.", "copyright": "© 2026 Mobistes, site indépendant de supporters. Le nom et le logo du MO Béjaïa appartiennent à leurs propriétaires respectifs."}, "cols": {"club": [{"label": "Présentation", "action": "presentation"}, {"label": "Organigramme", "action": "organigramme"}, {"label": "Stade de l'Unité Maghrébine", "action": "stade"}], "reseaux": [{"label": "Page Facebook (MOB-BEJAIA.COM)", "url": "https://www.facebook.com/share/1TGGgkkAHi/"}, {"label": "Groupe Facebook (Les Crabes)", "url": "https://www.facebook.com/share/g/18swJodjuB/"}, {"label": "TikTok", "url": "https://tiktok.com/@mustaphamobiste"}, {"label": "Chaîne YouTube", "url": "https://youtube.com/@mustaphamobiste"}], "contact": [{"label": "mustaphamobiste@gmail.com", "url": "mailto:mustaphamobiste@gmail.com"}, {"label": "Signaler un bug", "url": "https://www.facebook.com/share/1AEUmcf9d6/"}, {"label": "Confidentialité & cookies", "url": "confidentialite.html"}, {"label": "Gérer mes cookies", "action": "cookies"}]}};
-    const MERC_TYPES = {
-      arrivee: { label: 'ARRIVÉE', cls: 'in' },
-      depart: { label: 'DÉPART', cls: 'out' },
-      prolongation: { label: 'PROLONGATION', cls: 'ext' }
-    };
-    const AG_MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-    const MERC_LEAVE_RE = /d[ée]mission|limog|licenci|rupture|lib[ée]r|r[ée]sili|pr[eê]t/i;
     const LOGOS = {
       "Paradou AC": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Paradou_AC.png",
       "IRB Nezla": "https://upload.wikimedia.org/wikipedia/fr/1/1d/IRB_Nezla.png",
@@ -3803,7 +3750,6 @@ window.scrollToComments = function() {
       try { renderCoupeAdminBar(); } catch (e) { console.warn('Coupe:', e); }
       try { renderMercato(); } catch (e) { console.warn('Mercato:', e); }
       try { renderAgenda(); } catch (e) { console.warn('Calendrier:', e); }
-      try { renderStadeGallery(); } catch (e) { console.warn('Galerie stade:', e); }
       try { renderFooter(); } catch (e) { console.warn('Pied de page:', e); }
     }
 
@@ -3838,7 +3784,6 @@ window.scrollToComments = function() {
               data.mobArchive = fb.mobArchive || {};
               data.footer = fb.footer || null;
               data.mercato = fb.mercato ? Object.values(fb.mercato) : [];
-              data.pageImages = fb.pageImages || null;
               if (fb.affiches) data.affiches = fb.affiches;
               if (fb.videos) data.videos = fb.videos;
               if (fb.articles && Array.isArray(fb.articles)) { data.articles = fb.articles; articles = fb.articles; }
@@ -3860,7 +3805,7 @@ window.scrollToComments = function() {
             try { handleDeepLinkOnce(); } catch (e) { console.warn('Lien:', e); }
             if (statusEl) {
               statusEl.className = 'status online';
-              { const _all = (data.championnat || []).concat(data.coupe || []); const _p = _all.filter(hasScore).length; const _u = _all.length - _p; statusEl.textContent = `🟢 Site à jour (${_p} matchs joués${_u ? ', ' + _u + ' à venir' : ''})`; }
+              statusEl.textContent = `🟢 Site à jour (${(data.championnat||[]).length} matchs enregistrés)`;
             }
           } catch(err) {
             console.error("Erreur rendu Firebase:", err);
@@ -3940,13 +3885,6 @@ window.scrollToComments = function() {
     window.calOpenGoogle = calOpenGoogle;
     window.calDownloadIcs = calDownloadIcs;
     window.installApp = installApp;
-    window.matchCheckOpen = matchCheckOpen;
-    window.matchCheckEdit = matchCheckEdit;
-    window.matchCheckDelete = matchCheckDelete;
-    window.pageImgEdit = pageImgEdit;
-    window.pageImgSave = pageImgSave;
-    window.pageImgDelete = pageImgDelete;
-    window.pageImgZoom = pageImgZoom;
     window.agendaShift = agendaShift;
     window.agendaToday = agendaToday;
     window.agendaSetFilter = agendaSetFilter;
@@ -4625,7 +4563,6 @@ window.scrollToComments = function() {
       }).join('') : '';
       document.getElementById('presentationBody').innerHTML = `
         <p style="font-size:13px; line-height:1.6; color:#d1d5db;">Le Mouloudia Olympique de Béjaïa, bien plus qu'un simple club de football : un club né en 1954, au cœur de l'histoire de Béjaïa et de ses supporters.</p>
-        ${pageGalleryHtml('presentation')}
         ${lignes ? `<h4 style="color:var(--mob-gold); font-size:13px; margin:12px 0 5px;">📋 Fiche d'identité</h4><ul style="font-size:12px; color:#d1d5db; padding-left:20px; line-height:1.7;">${lignes}</ul>` : ''}
         <h4 style="color:var(--mob-gold); font-size:13px; margin:12px 0 5px;">🏆 Quelques repères</h4>
         <ul style="font-size:12px; color:#d1d5db; padding-left:20px; line-height:1.7;">
@@ -4763,7 +4700,7 @@ window.scrollToComments = function() {
       const nc = String(c.nouveauClub || '').trim();
       const leaving = nc && !/b[ée]ja[iï]a/i.test(nc);
       if (!obs && !leaving) return '';
-      const out = MERC_LEAVE_RE.test(obs);
+      const out = /lib[ée]r|r[ée]sili/i.test(obs);
       return (obs ? `<span class="pc-badge${out ? ' out' : ''}">${editoEsc(obs.toUpperCase())}</span>` : '')
         + (leaving ? `<span class="pc-badge-club">➜ ${editoEsc(nc)}</span>` : '');
     }
@@ -5176,6 +5113,11 @@ window.scrollToComments = function() {
     }
 
     /* ===== MERCATO ===== */
+    const MERC_TYPES = {
+      arrivee: { label: 'ARRIVÉE', cls: 'in' },
+      depart: { label: 'DÉPART', cls: 'out' },
+      prolongation: { label: 'PROLONGATION', cls: 'ext' }
+    };
 
     function mercatoList() {
       const a = data.mercato;
@@ -5197,9 +5139,7 @@ window.scrollToComments = function() {
       if (!box) return;
       const tb = document.getElementById('mercato-toolbar');
       if (tb) tb.style.display = isAdmin ? '' : 'none';
-      const stored = mercatoList();
-      mercatoAutoCache = mercatoAutoDeparts(stored);
-      const all = stored.map((e, i) => Object.assign({ _i: i }, e)).concat(mercatoAutoCache.map((e, k) => Object.assign({ _i: -(k + 1) }, e)));
+      const all = mercatoList().map((e, i) => Object.assign({ _i: i }, e));
       const n = (t) => all.filter(e => e.type === t).length;
       const chips = [['all', 'Tout', all.length], ['arrivee', 'Arrivées', n('arrivee')], ['depart', 'Départs', n('depart')], ['prolongation', 'Prolongations', n('prolongation')]];
       document.getElementById('mercatoFilters').innerHTML = chips.map(c =>
@@ -5216,7 +5156,7 @@ window.scrollToComments = function() {
         const t = isStaff ? { label: t0.label + ' STAFF', cls: e.type === 'arrivee' ? 'stf' : t0.cls } : t0;
         const clubLine = e.club ? (e.type === 'arrivee' ? 'Ex : ' + editoEsc(e.club) : (e.type === 'depart' ? '➜ ' + editoEsc(e.club) : editoEsc(e.club))) : '';
         const meta = [e.note ? editoEsc(e.note) : '', e.date ? editoDateFr(e.date) : ''].filter(Boolean).join(' · ');
-        const adm = (isAdmin && e._i >= 0) ? `<div class="merc-admin"><button class="btn-small btn-edit" onclick="event.stopPropagation(); mercatoOpenForm(${e._i})">✏️</button><button class="btn-small btn-del" onclick="event.stopPropagation(); mercatoDelete(${e._i})">🗑️</button></div>` : '';
+        const adm = isAdmin ? `<div class="merc-admin"><button class="btn-small btn-edit" onclick="event.stopPropagation(); mercatoOpenForm(${e._i})">✏️</button><button class="btn-small btn-del" onclick="event.stopPropagation(); mercatoDelete(${e._i})">🗑️</button></div>` : '';
         return `<div class="merc-card ${t.cls}" onclick="mercatoOpen(${e._i})">
           <img class="merc-photo" src="${editoEsc(mercatoPhoto(e))}" alt="" loading="lazy" onerror="this.onerror=null; this.src='https://upload.wikimedia.org/wikipedia/commons/3/37/MO_Bejaia_logo.png'">
           <div class="merc-info">
@@ -5230,7 +5170,7 @@ window.scrollToComments = function() {
     }
 
     function mercatoOpen(i) {
-      const e = i >= 0 ? mercatoList()[i] : mercatoAutoCache[-i - 1];
+      const e = mercatoList()[i];
       if (!e) return;
       const pi = (data.players || []).findIndex(x => carteSame(x.nom, e.nom));
       if (pi >= 0) { openFichePlayer(pi); return; }
@@ -5283,7 +5223,7 @@ window.scrollToComments = function() {
         const poste = c.poste || p.poste || p.fonction || '';
         const obs = String(c.obs || '').trim();
         const nc = String(c.nouveauClub || '').trim();
-        const leaving = MERC_LEAVE_RE.test(obs) || (nc && !/b[ée]ja[iï]a/i.test(nc));
+        const leaving = /lib[ée]r|r[ée]sili|pr[eê]t/i.test(obs) || (nc && !/b[ée]ja[iï]a/i.test(nc));
         if (leaving) {
           if (!exists('depart', nom)) toAdd.push({ type: 'depart', nom: nom, poste: poste, club: /b[ée]ja[iï]a/i.test(nc) ? '' : nc, date: '', img: p.img || '', note: obs });
         } else if (c.dernierClub || /b[ée]ja[iï]a/i.test(nc)) {
@@ -5568,6 +5508,7 @@ window.scrollToComments = function() {
     }
 
     /* ===== CALENDRIER INTERACTIF DE LA SAISON ===== */
+    const AG_MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
     function agendaPad(n) { return String(n).padStart(2, '0'); }
     function agendaTodayStr() { const d = new Date(); return d.getFullYear() + '-' + agendaPad(d.getMonth() + 1) + '-' + agendaPad(d.getDate()); }
@@ -5671,151 +5612,6 @@ window.scrollToComments = function() {
         </div>`;
       }).join('');
       openModal('modalAgendaJour');
-    }
-
-    /* ===== VERIFICATION DES MATCHS (admin) ===== */
-    function matchCheckData() {
-      const ch = data.championnat || [];
-      const byJ = {}, flags = {};
-      const flag = (i, why) => { flags[i] = flags[i] || []; if (flags[i].indexOf(why) < 0) flags[i].push(why); };
-      ch.forEach((m, i) => { const j = String((m && m.journee) || '?'); (byJ[j] = byJ[j] || []).push({ m: m, i: i }); });
-      Object.keys(byJ).forEach(j => {
-        const jn = parseInt(j, 10);
-        const seenPair = {}, seenTeam = {};
-        byJ[j].forEach(o => {
-          const m = o.m, i = o.i;
-          if (!m || !m.dom || !m.ext || !m.date) flag(i, 'Informations manquantes (équipe ou date)');
-          if (!(jn >= 1 && jn <= 30)) flag(i, 'Numéro de journée inhabituel');
-          if (!m || !m.dom || !m.ext) return;
-          if (m.dom === m.ext) flag(i, 'Même équipe des deux côtés');
-          const a = carteNorm(m.dom).join(''), b = carteNorm(m.ext).join('');
-          const pair = [a, b].sort().join('|');
-          if (seenPair[pair] !== undefined) { flag(i, 'Doublon : cette rencontre est déjà saisie dans la journée'); flag(seenPair[pair], 'Doublon : cette rencontre est saisie deux fois'); } else seenPair[pair] = i;
-          [a, b].forEach(t => {
-            if (seenTeam[t] !== undefined && seenTeam[t] !== i) { flag(i, 'Une équipe joue deux fois dans cette journée'); flag(seenTeam[t], 'Une équipe joue deux fois dans cette journée'); } else seenTeam[t] = i;
-          });
-        });
-      });
-      return { ch: ch, byJ: byJ, flags: flags };
-    }
-
-    function renderMatchCheck() {
-      const d = matchCheckData();
-      const ch = d.ch, cp = data.coupe || [];
-      const played = ch.filter(hasScore).length;
-      const keys = Object.keys(d.byJ).sort((a, b) => (parseInt(a, 10) || 999) - (parseInt(b, 10) || 999));
-      let html = `<p style="font-size:13px; line-height:1.7; color:#e6ece8;"><strong>Championnat :</strong> ${ch.length} matchs enregistrés (${played} joués, ${ch.length - played} à venir)<br><strong>Coupe d'Algérie :</strong> ${cp.length} (${cp.filter(hasScore).length} joués)</p>`;
-      html += `<h4 style="color:var(--mob-gold); font-size:13px; margin:10px 0 4px;">Matchs par journée</h4><div class="mc-grid">` + keys.map(j => {
-        const l = d.byJ[j], p = l.filter(o => hasScore(o.m)).length;
-        return `<div class="mc-j ${l.length !== 8 ? 'odd' : ''}">J${editoEsc(j)}<b>${l.length}</b>${p} joués</div>`;
-      }).join('') + `</div><p style="font-size:11px; color:#9ca3af;">Une journée complète compte 8 matchs. Les cases entourées d'or ont un autre nombre : c'est normal pour une journée en cours de saisie.</p>`;
-      const idxs = Object.keys(d.flags).map(Number).sort((a, b) => a - b);
-      if (!idxs.length) html += `<p style="color:#86efac; font-size:13px; margin-top:8px;">✅ Aucun doublon ni information manquante détectés.</p>`;
-      else html += `<h4 style="color:#fca5a5; font-size:13px; margin:12px 0 6px;">À vérifier (${idxs.length})</h4>` + idxs.map(i => {
-        const m = ch[i] || {};
-        return `<div class="mc-flag"><strong>J${editoEsc(m.journee || '?')}</strong> · ${editoEsc(m.date || 'sans date')} · ${editoEsc(m.dom || '?')} vs ${editoEsc(m.ext || '?')}${hasScore(m) ? ' (' + editoEsc(m.sd) + '-' + editoEsc(m.se) + ')' : ''}
-          ${d.flags[i].map(w => `<small>⚠️ ${editoEsc(w)}</small>`).join('')}
-          <div style="margin-top:6px;"><button class="btn-small btn-edit" onclick="matchCheckEdit(${i})">✏️ Modifier</button> <button class="btn-small btn-del" onclick="matchCheckDelete(${i})">🗑️ Supprimer</button></div></div>`;
-      }).join('');
-      document.getElementById('matchCheckBody').innerHTML = html;
-    }
-
-    function matchCheckOpen() { if (!isAdmin) return; renderMatchCheck(); openModal('modalMatchCheck'); }
-    function matchCheckEdit(i) { if (!isAdmin) return; closeModal('modalMatchCheck'); openModalMatch('championnat', i); }
-    async function matchCheckDelete(i) { if (!isAdmin) return; await deleteItem('championnat', i); renderMatchCheck(); }
-
-    /* ===== MERCATO : departs deduits des cartes d'identite (OBS) ===== */
-    function mercatoAutoDeparts(stored) {
-      const out = [];
-      const people = (data.players || []).map(p => ({ p: p, staff: false })).concat((data.staff || []).map(p => ({ p: p, staff: true })));
-      people.forEach(o => {
-        const c = o.p.carte || {};
-        const obs = String(c.obs || '').trim(), nc = String(c.nouveauClub || '').trim();
-        const leaving = MERC_LEAVE_RE.test(obs) || (nc && !/b[ée]ja[iï]a/i.test(nc));
-        if (!leaving) return;
-        const nom = c.nomPrenom || o.p.nom;
-        if (stored.some(x => x.type === 'depart' && carteSame(x.nom, nom))) return;
-        out.push({ type: 'depart', nom: nom, poste: c.poste || o.p.poste || o.p.fonction || '', club: /b[ée]ja[iï]a/i.test(nc) ? '' : nc, date: '', img: o.p.img || '', note: obs });
-      });
-      return out;
-    }
-
-    /* ===== IMAGES DES PAGES PRESENTATION ET STADE ===== */
-    function pageImgSafe(u) {
-      u = String(u || '').trim();
-      if (/^https?:\/\//i.test(u)) return u;
-      if (!/^[a-z][a-z0-9+.\-]*:/i.test(u) && /^[A-Za-z0-9_\-.\/]+\.(png|jpe?g|webp|gif|svg)$/i.test(u)) return u;
-      return '';
-    }
-
-    function pageImgList(k) {
-      const p = data.pageImages && data.pageImages[k];
-      return (Array.isArray(p) ? p : Object.values(p || {})).filter(Boolean);
-    }
-
-    function pageGalleryHtml(k) {
-      const list = pageImgList(k);
-      if (!list.length && !isAdmin) return '';
-      const figs = list.map((im, i) => {
-        const u = pageImgSafe(im.url);
-        if (!u) return '';
-        const bg = u.replace(/[\s'"()\\]/g, ch => '%' + ch.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0'));
-        return `<figure class="pg-fig"><div class="news-media" style="--bg:url('${bg}')" onclick="pageImgZoom('${k}', ${i})"><img src="${editoEsc(u)}" alt="${editoEsc(im.legende || '')}" loading="lazy" onerror="this.closest('figure').style.display='none'"></div>${im.legende ? `<figcaption>${editoEsc(im.legende)}</figcaption>` : ''}${isAdmin ? `<div class="pg-adm"><button class="foot-edit" onclick="pageImgEdit('${k}', ${i})">✏️</button><button class="foot-edit" onclick="pageImgDelete('${k}', ${i})">🗑️</button></div>` : ''}</figure>`;
-      }).join('');
-      return (figs ? `<div class="pg-gallery">${figs}</div>` : '') + (isAdmin ? `<div style="margin:4px 0 8px;"><button class="foot-add" onclick="pageImgEdit('${k}', -1)">➕ Ajouter une image</button></div>` : '');
-    }
-
-    function renderStadeGallery() {
-      const el = document.getElementById('stadeGallery');
-      if (el) el.innerHTML = pageGalleryHtml('stade');
-    }
-
-    function pageImgRefresh() {
-      renderStadeGallery();
-      const p = document.getElementById('modalPresentation');
-      if (p && p.classList.contains('active')) openPresentation();
-    }
-
-    function pageImgZoom(k, i) {
-      const im = pageImgList(k)[i];
-      const u = im && pageImgSafe(im.url);
-      if (!u) return;
-      document.getElementById('imgZoomBody').innerHTML = `<img src="${editoEsc(u)}" alt="" style="width:100%; border-radius:10px;">${im.legende ? `<p style="font-size:12px; color:#cbd5e1; margin-top:6px;">${editoEsc(im.legende)}</p>` : ''}`;
-      openModal('modalImgZoom');
-    }
-
-    function pageImgEdit(k, i) {
-      if (!isAdmin) return;
-      pageImgEditing = { k: k, i: i };
-      const im = i >= 0 ? (pageImgList(k)[i] || {}) : {};
-      document.getElementById('pageImgUrl').value = im.url || '';
-      document.getElementById('pageImgLegende').value = im.legende || '';
-      openModal('modalPageImg');
-    }
-
-    async function pageImgSave() {
-      if (!isAdmin || !pageImgEditing) return;
-      const url = document.getElementById('pageImgUrl').value.trim();
-      if (!pageImgSafe(url)) { alert("Lien d'image invalide. Utilisez une adresse commençant par https:// ou le nom d'un fichier image (png, jpg, webp) envoyé sur GitHub."); return; }
-      if (editoNeedAuth()) return;
-      const k = pageImgEditing.k, i = pageImgEditing.i;
-      const list = pageImgList(k);
-      const item = { url: url, legende: document.getElementById('pageImgLegende').value.trim() };
-      if (i >= 0) list[i] = item; else list.push(item);
-      if (!data.pageImages) data.pageImages = {};
-      data.pageImages[k] = list;
-      await saveToFirebase();
-      closeModal('modalPageImg');
-      pageImgRefresh();
-    }
-
-    async function pageImgDelete(k, i) {
-      if (!isAdmin) return;
-      if (!confirm('Supprimer cette image ?')) return;
-      if (editoNeedAuth()) return;
-      data.pageImages[k] = pageImgList(k).filter((_, n) => n !== i);
-      await saveToFirebase();
-      pageImgRefresh();
     }
 
     /* ===== FIN EDITORIAL ===== */
