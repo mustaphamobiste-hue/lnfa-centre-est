@@ -4053,7 +4053,11 @@ window.scrollToComments = function() {
     window.addNewStade = addNewStade;
     window.importAlbumData = importAlbumData;
     window.performSearch = performSearch;
-
+// ✅ Correction pour ouvrir les liens profonds (éditos/articles) même si le site est déjà ouvert
+window.addEventListener('hashchange', function() {
+  deepLinkDone = false; 
+  try { handleDeepLinkOnce(); } catch (e) { console.warn('Lien:', e); }
+});
     // ✅ AJOUTÉ : gestion du bandeau cookies (à la fin, après toutes les fonctions)
     window.acceptCookies = function() {
       localStorage.setItem('cookies_ok', '1');
