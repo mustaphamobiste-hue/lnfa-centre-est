@@ -528,7 +528,15 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
   .carte-row b { color: #fff; text-align: right; }
   .carte-parcours { padding: 6px 0; font-size: 12px; }
   .carte-parcours span { color: var(--text-muted); display: block; margin-bottom: 2px; }
-  .carte-parcours div { color: #e6ece8; white-space: pre-line; line-height: 1.5; }
+  .carte-parcours div { 
+  color: #e6ece8; 
+  white-space: pre-line; 
+  line-height: 1.6; 
+  background: rgba(255,255,255,0.03); 
+  padding: 8px; 
+  border-radius: 6px; 
+  margin-top: 4px; 
+}
   .carte-obs { margin-top: 8px; padding: 7px 10px; border-radius: 8px; background: rgba(245,158,11,0.12); border: 1px solid var(--mob-gold); color: #fff; font-size: 12px; font-weight: 700; }
   .edito-auteur { color: var(--text-muted); font-size: 12px; font-style: italic; margin: -2px 0 8px; }
   .crab { display: inline-block; line-height: 1; }
@@ -4676,20 +4684,27 @@ window.addEventListener('hashchange', function() {
 
     /* ===== CARTE D'IDENTITE (joueurs et staff technique) ===== */
     function ficheCarteHtml(item) {
-      const c = (item && item.carte) || {};
-      const rows = [
-        ['Nom & Prénom', c.nomPrenom], ['Date & lieu de naissance', c.naissance], ['Nationalité', c.nationalite],
-        ['Poste', c.poste], ['Gabarit', c.gabarit], ['Pied fort', c.piedFort],
-        ['Dernier club', c.dernierClub], ['Nouveau club', c.nouveauClub]
-      ].filter(r => r[1]);
-      if (!rows.length && !c.parcours && !c.obs) return '';
-      return `<div class="carte-id"><div class="carte-id-titre">🪪 CARTE D'IDENTITÉ</div>`
-        + rows.map(r => `<div class="carte-row"><span>${r[0]}</span><b>${editoEsc(r[1])}</b></div>`).join('')
-        + (c.parcours ? `<div class="carte-parcours"><span>Parcours</span><div>${editoEsc(c.parcours)}</div></div>` : '')
-        + (c.obs ? `<div class="carte-obs">ℹ️ OBS : ${editoEsc(c.obs)}</div>` : '')
-        + `</div>`;
-    }
-
+  const c = (item && item.carte) || {};
+  
+  const rows = [
+    ['👤 Nom & Prénom', c.nomPrenom], 
+    ['📅 Date & lieu de naissance', c.naissance], 
+    ['🌍 Nationalité', c.nationalite],
+    ['⚽ Poste', c.poste], 
+    ['📏 Gabarit', c.gabarit], 
+    ['👟 Pied fort', c.piedFort],
+    ['⏪ Dernier club', c.dernierClub], 
+    ['⏩ Nouveau club', c.nouveauClub]
+  ].filter(r => r[1]);
+  
+  if (!rows.length && !c.parcours && !c.obs) return '';
+  
+  return `<div class="carte-id"><div class="carte-id-titre">🪪 CARTE D'IDENTITÉ</div>`
+    + rows.map(r => `<div class="carte-row"><span>${r[0]}</span><b>${editoEsc(r[1])}</b></div>`).join('')
+    + (c.parcours ? `<div class="carte-parcours"><span>📜 Parcours</span><div>${editoEsc(c.parcours)}</div></div>` : '')
+    + (c.obs ? `<div class="carte-obs">ℹ️ OBS : ${editoEsc(c.obs)}</div>` : '')
+    + `</div>`;
+}
     function carteAdminBtn(type, idx) {
       return isAdmin ? `<div style="text-align:center; margin-top:12px;"><button class="btn-small btn-edit" style="font-size:13px; padding:8px 14px;" onclick="carteOpenForm('${type}', ${idx})">✏️ Carte d'identité</button></div>` : '';
     }
