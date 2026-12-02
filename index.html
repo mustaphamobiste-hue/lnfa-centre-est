@@ -827,7 +827,14 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
 {
   display: none !important;
 }
-  
+
+    /* ===== PALMARÈS ===== */
+.palmares-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin-top: 10px; }
+.palmares-card { background: linear-gradient(135deg, #1a1a1a 0%, #0d1410 100%); border: 1px solid var(--mob-gold); border-radius: 12px; padding: 15px 10px; text-align: center; position: relative; box-shadow: 0 4px 15px rgba(245, 158, 11, 0.15); }
+.palmares-icon { font-size: 40px; margin-bottom: 8px; display: block; }
+.palmares-titre { color: var(--mob-gold); font-weight: 900; font-size: 14px; text-transform: uppercase; margin-bottom: 4px; line-height: 1.2; }
+.palmares-annee { color: #fff; font-weight: 800; font-size: 13px; margin-bottom: 4px; }
+.palmares-desc { color: var(--text-muted); font-size: 11px; line-height: 1.4; }
 </style>
 </head>
 <body>
@@ -1114,6 +1121,10 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
       <div class="club-title">⚽ Effectif (Saison 2026-2027)</div>
       <div class="card-grid" id="grid-players"></div>
     </div>
+   <div class="club-section">
+  <div class="club-title">🏆 Palmarès du Club</div>
+  <div class="palmares-grid" id="grid-palmares"></div>
+</div>
     <div class="club-section">
       <div class="club-title">👔 Dirigeants (CSA)</div>
       <div class="card-grid" id="grid-dirigeants"></div>
@@ -2222,6 +2233,12 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
       },
       match_stats: {},
       historique: [...HISTORIQUE_INIT],
+      palmares: [
+  { titre: "Coupe d'Algérie", annee: "2015", desc: "Vainqueur face au RC Arbaâ (1-0)", icon: "🏆" },
+  { titre: "Finaliste Coupe CAF", annee: "2016", desc: "Face au TP Mazembe", icon: "🥈" },
+  { titre: "Vice-Champion d'Algérie", annee: "2014-2015", desc: "Qualification en Ligue des Champions", icon: "🥈" },
+  { titre: "Accession en Ligue 1", annee: "2012-2013", desc: "Première accession de l'histoire", icon: "⬆️" }
+],
       medias: { albums: [], videos: [] }
     };
 
@@ -3237,6 +3254,18 @@ function closeModal(id) {
         const actions = isAdmin ? `<div class="pc-actions"><button class="btn-small btn-edit" onclick="openModalDirigeant(${idx})">✏️</button><button class="btn-small btn-del" onclick="deleteItem('dirigeants',${idx})">🗑️</button></div>` : '';
         return `<div class="player-card">${actions}<img src="${d.img || 'https://upload.wikimedia.org/wikipedia/commons/3/37/MO_Bejaia_logo.png'}"><div class="pc-info"><div class="pc-name">${d.nom}</div><div class="pc-pos">${d.fonction}</div></div></div>`;
       }).join('');
+    // ✅ Affichage du Palmarès
+const gridPalmares = document.getElementById('grid-palmares');
+if (gridPalmares) {
+  gridPalmares.innerHTML = (data.palmares || []).map(p => `
+    <div class="palmares-card">
+      <span class="palmares-icon">${p.icon || '🏆'}</span>
+      <div class="palmares-titre">${p.titre}</div>
+      <div class="palmares-annee">${p.annee}</div>
+      <div class="palmares-desc">${p.desc || ''}</div>
+    </div>
+  `).join('');
+}
     }
 
     function renderMob() {
