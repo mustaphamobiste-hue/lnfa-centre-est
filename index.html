@@ -2678,30 +2678,68 @@ function closeModal(id) {
 
         container.innerHTML = html;
       } else if (currentStatsSubTab === 'buteurs') {
-        const tbody = document.getElementById('tbody-buteurs');
-        const buteurs = {};
-        
-        if (data.match_stats) {
-          Object.keys(data.match_stats).forEach(key => {
-            const match = data.match_stats[key];
-            if (match.buteurs) {
-              match.buteurs.forEach(b => {
-                if (b.joueur) {
-                  buteurs[b.joueur] = (buteurs[b.joueur] || 0) + 1;
-                }
-              });
+  try {
+    const container = document.getElementById('buteurs-list-container');
+    if (!container) return;
+
+    const buteurs = {};
+    if (data.match_stats) {
+      Object.keys(data.match_stats).forEach(key => {
+        const match = data.match_stats[key];
+        if (match.buteurs) {
+          match.buteurs.forEach(b => {
+            if (b.joueur) {
+              buteurs[b.joueur] = (buteurs[b.joueur] || 0) + 1;
             }
           });
         }
-        
-        const sortedButeurs = Object.entries(buteurs).sort((a,b) => b[1] - a[1]);
-        
-        if (sortedButeurs.length === 0) { tbody.innerHTML = '<tr><td colspan="4" class="empty">Aucun buteur enregistré dans les fiches de match.</td></tr>'; return; }
-        tbody.innerHTML = sortedButeurs.map((b, i) => {
-          return `<tr><td><b>${i+1}</b></td><td><img src="${getPlayerImg(b[0])}" class="vote-avatar" style="width:24px; height:24px; vertical-align:middle; margin-right:6px;"> ${b[0]}</td><td><b>${b[1]}</b></td></tr>`;
-        }).join('');
+      });
+    }
+
+    const sortedButeurs = Object.entries(buteurs).sort((a,b) => b[1] - a[1]);
+
+    if (sortedButeurs.length === 0) { 
+      container.innerHTML = '<p class="empty">Aucun buteur enregistré.</p>'; 
+      return; 
+    }
+
+    const maxGoals = sortedButeurs[0][1];
+    let html = '';
+    
+    sortedButeurs.forEach((b, i) => {
+      const rank = i + 1;
+      const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
+      const rankClass = rank <= 3 ? `rank-${rank}` : '';
+      const pct = maxGoals > 0 ? (b[1] / maxGoals) * 100 : 0;
+      const img = getPlayerImg(b[0]);
+      const safeName = String(b[0] || 'Inconnu').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const safeNameJs = escapeQuotes(b[0]);
+      const adminBtn = isAdmin ? `<button class="btn-small btn-del" onclick="deleteStat('buteur', '${safeNameJs}')">🗑️</button>` : '';
+
+      html += `
+        <div class="buteur-row ${rankClass}">
+          <div class="buteur-rank">${medal}</div>
+          <div class="buteur-info">
+            <div class="buteur-name">
+              <img src="${img}">
+              ${safeName}
+            </div>
+            <div class="buteur-bar-bg"><div class="buteur-bar-fill" style="width:${pct}%"></div></div>
+          </div>
+          <div class="buteur-goals">${b[1]} <span>but(s)</span></div>
+          ${adminBtn}
+        </div>
+      `;
+    });
+    
+    container.innerHTML = html;
+
+  } catch (e) {
+    console.error("Erreur d'affichage des buteurs:", e);
+  }
       } else if (currentStatsSubTab === 'cartons') {
         const container = document.getElementById('buteurs-list-container');
+        if (!container) return;
 const buteurs = {};
 
 if (data.match_stats) {
