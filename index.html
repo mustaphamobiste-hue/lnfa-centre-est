@@ -850,6 +850,14 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
 .buteur-row.rank-1 .buteur-bar-fill { background: var(--mob-gold); }
 .buteur-goals { font-weight: 900; color: var(--mob-gold); font-size: 18px; white-space: nowrap; flex-shrink: 0; margin-left: 10px; }
 .buteur-goals span { font-size: 10px; color: #aaa; font-weight: 400; }
+  /* ===== FACE A FACE ===== */
+.h2h-container { margin-top: 12px; padding-top: 10px; border-top: 1px dashed rgba(255,255,255,0.1); display: none; }
+.h2h-title { font-size: 11px; color: var(--mob-gold); font-weight: 800; text-transform: uppercase; margin-bottom: 6px; letter-spacing: 1px; }
+.h2h-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin-bottom: 6px; }
+.h2h-w { background: #16a34a; } /* Vert */
+.h2h-d { background: #6b7280; } /* Gris */
+.h2h-l { background: #dc2626; } /* Rouge */
+.h2h-labels { display: flex; justify-content: space-between; font-size: 10px; color: #cbd5e1; font-weight: 700; }  
     </style>
 </head>
 <body>
@@ -926,6 +934,19 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
       <span id="nextMatchExt"></span>
     </div>
     <div class="next-match-date" id="nextMatchDate"></div>
+    <div id="h2h-container" class="h2h-container">
+  <div class="h2h-title">⚔️ Confrontations passées</div>
+  <div class="h2h-bar" id="h2h-bar">
+    <div class="h2h-w" id="h2h-w" style="width:0%"></div>
+    <div class="h2h-d" id="h2h-d" style="width:0%"></div>
+    <div class="h2h-l" id="h2h-l" style="width:0%"></div>
+  </div>
+  <div class="h2h-labels">
+    <span id="h2h-txt-w">0 V</span>
+    <span id="h2h-txt-d">0 N</span>
+    <span id="h2h-txt-l">0 D</span>
+  </div>
+</div>
     <div class="countdown" id="countdown">
       <div class="cd-box"><span class="cd-num" id="cdDays">--</span><span class="cd-label">Jours</span></div>
       <div class="cd-box"><span class="cd-num" id="cdHours">--</span><span class="cd-label">Heures</span></div>
@@ -3897,6 +3918,37 @@ if (!next) {
       calNextType = (data.coupe || []).indexOf(next) >= 0 ? 'coupe' : 'championnat';
       const calBtn = document.getElementById('nextMatchCalBtn');
       if (calBtn) calBtn.style.display = next.date ? '' : 'none';
+    // ✅ Calcul du Face-à-Face
+const h2hContainer = document.getElementById('h2h-container');
+if (h2hContainer) {
+  const adv = (next.dom === 'MO Béjaïa') ? next.ext : next.dom;
+  const pastMatches = (data.championnat || []).concat(data.coupe || []).filter(m => 
+    hasScore(m) && (m.dom === adv || m.ext === adv) && (m.dom === 'MO Béjaïa' || m.ext === 'MO Béjaïa')
+  );
+  
+  if (pastMatches.length > 0) {
+    let w = 0, d = 0, l = 0;
+    pastMatches.forEach(m => {
+      const mobIsDom = m.dom === 'MO Béjaïa';
+      const sd = parseInt(m.sd), se = parseInt(m.se);
+      const mobScore = mobIsDom ? sd : se;
+      const advScore = mobIsDom ? se : sd;
+      if (mobScore > advScore) w++;
+      else if (mobScore < advScore) l++;
+      else d++;
+    });
+    const total = w + d + l;
+    document.getElementById('h2h-w').style.width = ((w / total) * 100) + '%';
+    document.getElementById('h2h-d').style.width = ((d / total) * 100) + '%';
+    document.getElementById('h2h-l').style.width = ((l / total) * 100) + '%';
+    document.getElementById('h2h-txt-w').textContent = w + ' V';
+    document.getElementById('h2h-txt-d').textContent = d + ' N';
+    document.getElementById('h2h-txt-l').textContent = l + ' D';
+    h2hContainer.style.display = 'block';
+  } else {
+    h2hContainer.style.display = 'none';
+  }
+}  
       document.getElementById('nextMatchBanner').style.display = 'block';
     }
 
