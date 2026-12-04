@@ -3038,38 +3038,15 @@ container.innerHTML = sortedButeurs.map((b, i) => {
 async function submitProno(choice) {
   if (!data.pronostic) return;
   const p = data.pronostic;
+  if (localStorage.getItem('prono_' + p.id)) return;
+  if (!db) return alert("Indisponible.");
   
-  if (localStorage.getItem('prono_' + p.id)) {
-    alert("Vous avez déjà voté pour ce pronostic.");
-    return;
-  }
-  
-  if (!db) {
-    alert("Connexion indisponible. Vérifiez votre réseau.");
-    return;
-  }
-
   try {
-    const voteRef = ref(db, 'data_v10/pronostic/votes/' + choice);
-    
-    const result = await runTransaction(voteRef, (current) => {
-      if (current === null) return 1;
-      if (typeof current === 'number') return current + 1;
-      return 1;
-    });
-    
-    if (!result.committed) {
-      alert("Le vote n'a pas pu être enregistré. Réessayez.");
-      return;
-    }
-    
+    await runTransaction(ref(db, 'data_v10/pronostic/votes/' + choice), (cur) => (typeof cur === 'number' ? cur : 0) + 1);
     localStorage.setItem('prono_' + p.id, 'true');
     renderHomeVoteWidget();
-    alert("✅ Votre pronostic a bien été enregistré !");
-    
   } catch (e) {
-    console.error("Erreur pronostic:", e);
-    alert("Erreur de vote. Vérifiez votre connexion et réessayez.\nDétail : " + e.message);
+    alert("Erreur de vote.");
   }
 }
     async function submitVote(pName) {
@@ -4081,25 +4058,18 @@ window.scrollToComments = function() {
     }
 
     async function saveToFirebase() {
-  if (!db) { 
-    alert("❌ Erreur : Pas de connexion à Firebase."); 
-    return; 
-  }
-  
-  if (!auth.currentUser) { 
-    alert("⚠️ Vous n'êtes pas (ou plus) connecté en tant qu'Admin !\nVos modifications ne peuvent pas être sauvegardées.\nVeuillez vous reconnecter (5 clics sur le logo).");
-    return; 
-  }
-  
-  try { 
-    const cleanData = sanitizeData(data);
-    await set(ref(db, 'data_v10'), cleanData); 
-    console.log("✅ Sauvegarde Firebase réussie !");
-  } catch (e) { 
-    console.error('Erreur sauvegarde générale', e); 
-    alert("❌ Erreur de sauvegarde Firebase : " + e.message);
-  }
-}
+      if (!db || !auth.currentUser) { 
+        console.warn("Non connecté à Firebase Auth, impossible de sauvegarder.");
+        if (isAdmin) console.log("Tentative de sauvegarde locale (mode admin déconnecté)"); 
+        return; 
+      }
+      try { 
+        const cleanData = sanitizeData(data);
+        await set(ref(db, 'data_v10'), cleanData); 
+      } catch (e) { 
+        console.error('Erreur sauvegarde générale', e); 
+      }
+    }
 
     function renderAll() {
       try {
@@ -4341,7 +4311,6 @@ window.scrollToComments = function() {
     window.openFDMView = openFDMView;
     window.openModalAllBreves = () => openModal('modalAllBreves');
     window.submitVote = submitVote;
-    window.submitProno = submitProno;
     window.resetVote = resetVote;
     window.openModalCreateVote = openModalCreateVote;
     window.saveNewVote = saveNewVote;
