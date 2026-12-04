@@ -4081,18 +4081,25 @@ window.scrollToComments = function() {
     }
 
     async function saveToFirebase() {
-      if (!db || !auth.currentUser) { 
-        console.warn("Non connecté à Firebase Auth, impossible de sauvegarder.");
-        if (isAdmin) console.log("Tentative de sauvegarde locale (mode admin déconnecté)"); 
-        return; 
-      }
-      try { 
-        const cleanData = sanitizeData(data);
-        await set(ref(db, 'data_v10'), cleanData); 
-      } catch (e) { 
-        console.error('Erreur sauvegarde générale', e); 
-      }
-    }
+  if (!db) { 
+    alert("❌ Erreur : Pas de connexion à Firebase."); 
+    return; 
+  }
+  
+  if (!auth.currentUser) { 
+    alert("⚠️ Vous n'êtes pas (ou plus) connecté en tant qu'Admin !\nVos modifications ne peuvent pas être sauvegardées.\nVeuillez vous reconnecter (5 clics sur le logo).");
+    return; 
+  }
+  
+  try { 
+    const cleanData = sanitizeData(data);
+    await set(ref(db, 'data_v10'), cleanData); 
+    console.log("✅ Sauvegarde Firebase réussie !");
+  } catch (e) { 
+    console.error('Erreur sauvegarde générale', e); 
+    alert("❌ Erreur de sauvegarde Firebase : " + e.message);
+  }
+}
 
     function renderAll() {
       try {
