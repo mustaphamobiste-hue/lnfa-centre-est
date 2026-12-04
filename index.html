@@ -528,15 +528,7 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
   .carte-row b { color: #fff; text-align: right; }
   .carte-parcours { padding: 6px 0; font-size: 12px; }
   .carte-parcours span { color: var(--text-muted); display: block; margin-bottom: 2px; }
-  .carte-parcours div { 
-  color: #e6ece8; 
-  white-space: pre-line; 
-  line-height: 1.6; 
-  background: rgba(255,255,255,0.03); 
-  padding: 8px; 
-  border-radius: 6px; 
-  margin-top: 4px; 
-}
+  .carte-parcours div { color: #e6ece8; white-space: pre-line; line-height: 1.5; }
   .carte-obs { margin-top: 8px; padding: 7px 10px; border-radius: 8px; background: rgba(245,158,11,0.12); border: 1px solid var(--mob-gold); color: #fff; font-size: 12px; font-weight: 700; }
   .edito-auteur { color: var(--text-muted); font-size: 12px; font-style: italic; margin: -2px 0 8px; }
   .crab { display: inline-block; line-height: 1; }
@@ -827,38 +819,8 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
 {
   display: none !important;
 }
-
-    /* ===== PALMARÈS ===== */
-.palmares-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin-top: 10px; }
-.palmares-card { background: linear-gradient(135deg, #1a1a1a 0%, #0d1410 100%); border: 1px solid var(--mob-gold); border-radius: 12px; padding: 15px 10px; text-align: center; position: relative; box-shadow: 0 4px 15px rgba(245, 158, 11, 0.15); }
-.palmares-icon { font-size: 40px; margin-bottom: 8px; display: block; }
-.palmares-titre { color: var(--mob-gold); font-weight: 900; font-size: 14px; text-transform: uppercase; margin-bottom: 4px; line-height: 1.2; }
-.palmares-annee { color: #fff; font-weight: 800; font-size: 13px; margin-bottom: 4px; }
-.palmares-desc { color: var(--text-muted); font-size: 11px; line-height: 1.4; }
-/* ===== CLASSEMENT BUTEURS ===== */
-.buteur-row { display: flex; align-items: center; gap: 10px; background: var(--card-dark); border-radius: 10px; padding: 12px 10px; margin-bottom: 8px; border: 1px solid rgba(255,255,255,0.08); transition: transform 0.2s; }
-.buteur-row:hover { transform: scale(1.01); }
-.buteur-row.rank-1 { border-color: var(--mob-gold); background: linear-gradient(90deg, rgba(245,158,11,0.15) 0%, #101612 100%); }
-.buteur-row.rank-2 { border-color: #9ca3af; }
-.buteur-row.rank-3 { border-color: #b45309; }
-.buteur-rank { font-weight: 900; font-size: 18px; width: 35px; text-align: center; flex-shrink: 0; }
-.buteur-info { flex: 1; min-width: 0; }
-.buteur-name { font-weight: 800; color: #fff; font-size: 14px; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
-.buteur-name img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(255,255,255,0.2); background: #000; }
-.buteur-bar-bg { width: 100%; height: 8px; background: #1f2937; border-radius: 4px; overflow: hidden; }
-.buteur-bar-fill { height: 100%; background: var(--mob-green-neon); border-radius: 4px; transition: width 0.8s ease-in-out; }
-.buteur-row.rank-1 .buteur-bar-fill { background: var(--mob-gold); }
-.buteur-goals { font-weight: 900; color: var(--mob-gold); font-size: 18px; white-space: nowrap; flex-shrink: 0; margin-left: 10px; }
-.buteur-goals span { font-size: 10px; color: #aaa; font-weight: 400; }
-  /* ===== FACE A FACE ===== */
-.h2h-container { margin-top: 12px; padding-top: 10px; border-top: 1px dashed rgba(255,255,255,0.1); display: none; }
-.h2h-title { font-size: 11px; color: var(--mob-gold); font-weight: 800; text-transform: uppercase; margin-bottom: 6px; letter-spacing: 1px; }
-.h2h-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin-bottom: 6px; }
-.h2h-w { background: #16a34a; } /* Vert */
-.h2h-d { background: #6b7280; } /* Gris */
-.h2h-l { background: #dc2626; } /* Rouge */
-.h2h-labels { display: flex; justify-content: space-between; font-size: 10px; color: #cbd5e1; font-weight: 700; }  
-    </style>
+  
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -934,19 +896,6 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
       <span id="nextMatchExt"></span>
     </div>
     <div class="next-match-date" id="nextMatchDate"></div>
-    <div id="h2h-container" class="h2h-container">
-  <div class="h2h-title">⚔️ Confrontations passées</div>
-  <div class="h2h-bar" id="h2h-bar">
-    <div class="h2h-w" id="h2h-w" style="width:0%"></div>
-    <div class="h2h-d" id="h2h-d" style="width:0%"></div>
-    <div class="h2h-l" id="h2h-l" style="width:0%"></div>
-  </div>
-  <div class="h2h-labels">
-    <span id="h2h-txt-w">0 V</span>
-    <span id="h2h-txt-d">0 N</span>
-    <span id="h2h-txt-l">0 D</span>
-  </div>
-</div>
     <div class="countdown" id="countdown">
       <div class="cd-box"><span class="cd-num" id="cdDays">--</span><span class="cd-label">Jours</span></div>
       <div class="cd-box"><span class="cd-num" id="cdHours">--</span><span class="cd-label">Heures</span></div>
@@ -982,10 +931,6 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
     <!-- WIDGET VOTE HOMME DU MATCH (MVP TROPHÉE) -->
     <div>
       <div style="font-size: 12px; font-weight: 800; color: var(--mob-gold); margin-bottom: 5px; padding-left: 5px;">⭐ HOMME DU MATCH</div>
-      <div class="home-vote-widget" id="pronoWidget" style="display:none; margin-top:15px; border-color:#38bdf8;">
-  <div class="vote-header-tag" style="color:#38bdf8; border-color:#38bdf8; background:rgba(56,189,248,0.1);">🎯 PRONOSTIC DU CRABE</div>
-  <div id="pronoContent"></div>
-</div>
       <div class="home-vote-widget" id="homeVoteContainer">
         <div class="vote-header-tag">🏆 ÉLECTION DU JOUEUR DU MATCH</div>
         <p style="font-size:11px; color:#aaa;">Chargement du vote...</p>
@@ -1161,10 +1106,6 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
       <div class="club-title">⚽ Effectif (Saison 2026-2027)</div>
       <div class="card-grid" id="grid-players"></div>
     </div>
-   <div class="club-section">
-  <div class="club-title">🏆 Palmarès du Club</div>
-  <div class="palmares-grid" id="grid-palmares"></div>
-</div>
     <div class="club-section">
       <div class="club-title">👔 Dirigeants (CSA)</div>
       <div class="card-grid" id="grid-dirigeants"></div>
@@ -1194,8 +1135,13 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
       <div id="voteContainer" style="margin:10px;"></div>
     </div>
     <div id="stats-buteurs" class="stats-section" style="display:none;">
-  <div id="buteurs-list-container" style="margin-top: 10px;"></div>
-</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Pos</th><th>Joueur</th><th>Buts</th><th class="col-actions" style="display:none;">Actions</th></tr></thead>
+          <tbody id="tbody-buteurs"></tbody>
+        </table>
+      </div>
+    </div>
     <div id="stats-cartons" class="stats-section" style="display:none;">
       <div class="table-wrap">
         <table>
@@ -2268,13 +2214,6 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
       },
       match_stats: {},
       historique: [...HISTORIQUE_INIT],
-      pronostic: null,
-      palmares: [
-  { titre: "Coupe d'Algérie", annee: "2015", desc: "Vainqueur face au RC Arbaâ (1-0)", icon: "🏆" },
-  { titre: "Finaliste Coupe CAF", annee: "2016", desc: "Face au TP Mazembe", icon: "🥈" },
-  { titre: "Vice-Champion d'Algérie", annee: "2014-2015", desc: "Qualification en Ligue des Champions", icon: "🥈" },
-  { titre: "Accession en Ligue 1", annee: "2012-2013", desc: "Première accession de l'histoire", icon: "⬆️" }
-],
       medias: { albums: [], videos: [] }
     };
 
@@ -2411,36 +2350,6 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
       document.getElementById('btnResetVote').style.display = (currentStatsSubTab === 'vote' && data.stats.activeVote) ? 'inline-block' : 'none';
       document.getElementById('btnAddStat').style.display = (currentStatsSubTab === 'buteurs') ? 'inline-block' : 'none';
       document.getElementById('btnAddCarton').style.display = (currentStatsSubTab === 'cartons') ? 'inline-block' : 'none';
-    // ✅ Bouton Prono Admin
-let btnProno = document.getElementById('btnAdminProno');
-if (!btnProno) {
-  btnProno = document.createElement('button');
-  btnProno.id = 'btnAdminProno';
-  btnProno.style.cssText = 'background:#38bdf8; color:#000; font-weight:900; display:none; margin-top:10px; border-radius:20px;';
-  const toolbar = document.getElementById('stats-toolbar');
-  if (toolbar) toolbar.insertBefore(btnProno, toolbar.firstChild);
-}
-if (isAdmin) {
-  btnProno.style.display = 'block';
-  btnProno.textContent = data.pronostic ? '🔄 Clôturer le Pronostic' : '🎯 Lancer le Pronostic';
-  btnProno.onclick = async () => {
-    if (data.pronostic) {
-      if (confirm('Clôturer le pronostic actuel ?')) {
-        data.pronostic = null;
-        await saveToFirebase();
-        renderAll();
-      }
-    } else {
-      const matchName = prompt("Entrez le nom du match pour le pronostic (ex: MOB - USMA) :");
-      if (!matchName) return;
-      data.pronostic = { id: 'p' + Date.now(), matchName: matchName, votes: {} };
-      await saveToFirebase();
-      renderAll();
-    }
-  };
-} else {
-  btnProno.style.display = 'none';
-}
     }
 
   function openModal(id) { 
@@ -2734,115 +2643,29 @@ function closeModal(id) {
 
         container.innerHTML = html;
       } else if (currentStatsSubTab === 'buteurs') {
-  try {
-    const container = document.getElementById('buteurs-list-container');
-    if (!container) return;
-
-    const buteurs = {};
-    if (data.match_stats) {
-      Object.keys(data.match_stats).forEach(key => {
-        const match = data.match_stats[key];
-        if (match.buteurs) {
-          match.buteurs.forEach(b => {
-            if (b.joueur) {
-              buteurs[b.joueur] = (buteurs[b.joueur] || 0) + 1;
+        const tbody = document.getElementById('tbody-buteurs');
+        const buteurs = {};
+        
+        if (data.match_stats) {
+          Object.keys(data.match_stats).forEach(key => {
+            const match = data.match_stats[key];
+            if (match.buteurs) {
+              match.buteurs.forEach(b => {
+                if (b.joueur) {
+                  buteurs[b.joueur] = (buteurs[b.joueur] || 0) + 1;
+                }
+              });
             }
           });
         }
-      });
-    }
-
-    const sortedButeurs = Object.entries(buteurs).sort((a,b) => b[1] - a[1]);
-
-    if (sortedButeurs.length === 0) { 
-      container.innerHTML = '<p class="empty">Aucun buteur enregistré.</p>'; 
-      return; 
-    }
-
-    const maxGoals = sortedButeurs[0][1];
-    let html = '';
-    
-    sortedButeurs.forEach((b, i) => {
-      const rank = i + 1;
-      const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
-      const rankClass = rank <= 3 ? `rank-${rank}` : '';
-      const pct = maxGoals > 0 ? (b[1] / maxGoals) * 100 : 0;
-      const img = getPlayerImg(b[0]);
-      const safeName = String(b[0] || 'Inconnu').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      const safeNameJs = escapeQuotes(b[0]);
-      const adminBtn = isAdmin ? `<button class="btn-small btn-del" onclick="deleteStat('buteur', '${safeNameJs}')">🗑️</button>` : '';
-
-      html += `
-        <div class="buteur-row ${rankClass}">
-          <div class="buteur-rank">${medal}</div>
-          <div class="buteur-info">
-            <div class="buteur-name">
-              <img src="${img}">
-              ${safeName}
-            </div>
-            <div class="buteur-bar-bg"><div class="buteur-bar-fill" style="width:${pct}%"></div></div>
-          </div>
-          <div class="buteur-goals">${b[1]} <span>but(s)</span></div>
-          ${adminBtn}
-        </div>
-      `;
-    });
-    
-    container.innerHTML = html;
-
-  } catch (e) {
-    console.error("Erreur d'affichage des buteurs:", e);
-  }
+        
+        const sortedButeurs = Object.entries(buteurs).sort((a,b) => b[1] - a[1]);
+        
+        if (sortedButeurs.length === 0) { tbody.innerHTML = '<tr><td colspan="4" class="empty">Aucun buteur enregistré dans les fiches de match.</td></tr>'; return; }
+        tbody.innerHTML = sortedButeurs.map((b, i) => {
+          return `<tr><td><b>${i+1}</b></td><td><img src="${getPlayerImg(b[0])}" class="vote-avatar" style="width:24px; height:24px; vertical-align:middle; margin-right:6px;"> ${b[0]}</td><td><b>${b[1]}</b></td></tr>`;
+        }).join('');
       } else if (currentStatsSubTab === 'cartons') {
-        const container = document.getElementById('buteurs-list-container');
-        if (!container) return;
-const buteurs = {};
-
-if (data.match_stats) {
-  Object.keys(data.match_stats).forEach(key => {
-    const match = data.match_stats[key];
-    if (match.buteurs) {
-      match.buteurs.forEach(b => {
-        if (b.joueur) {
-          buteurs[b.joueur] = (buteurs[b.joueur] || 0) + 1;
-        }
-      });
-    }
-  });
-}
-
-const sortedButeurs = Object.entries(buteurs).sort((a,b) => b[1] - a[1]);
-
-if (sortedButeurs.length === 0) { 
-  container.innerHTML = '<p class="empty">Aucun buteur enregistré dans les fiches de match.</p>'; 
-  return; 
-}
-
-const maxGoals = sortedButeurs[0][1];
-
-container.innerHTML = sortedButeurs.map((b, i) => {
-  const rank = i + 1;
-  const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
-  const rankClass = rank <= 3 ? `rank-${rank}` : '';
-  const pct = maxGoals > 0 ? (b[1] / maxGoals) * 100 : 0;
-  const img = getPlayerImg(b[0]);
-  const adminBtn = isAdmin ? `<button class="btn-small btn-del" onclick="deleteStat('buteur', '${escapeQuotes(b[0])}')">🗑️</button>` : '';
-
-  return `
-    <div class="buteur-row ${rankClass}">
-      <div class="buteur-rank">${medal}</div>
-      <div class="buteur-info">
-        <div class="buteur-name">
-          <img src="${img}">
-          ${b[0]}
-        </div>
-        <div class="buteur-bar-bg"><div class="buteur-bar-fill" style="width:${pct}%"></div></div>
-      </div>
-      <div class="buteur-goals">${b[1]} <span>but(s)</span></div>
-      ${adminBtn}
-    </div>
-  `;
-}).join('');
         const tbody = document.getElementById('tbody-cartons');
         const cartons = {};
         
@@ -2941,114 +2764,65 @@ container.innerHTML = sortedButeurs.map((b, i) => {
       }
     }
 
-  function renderHomeVoteWidget() {
-  const container = document.getElementById('homeVoteContainer');
-  if (!container) return;
+    function renderHomeVoteWidget() {
+      const container = document.getElementById('homeVoteContainer');
 
-  // 1. AFFICHAGE DU PRONOSTIC (Tout en haut)
-  const pronoWidget = document.getElementById('pronoWidget');
-  const pronoContent = document.getElementById('pronoContent');
-  
-  if (pronoWidget && pronoContent) {
-    if (data.pronostic && data.pronostic.matchName) {
-      pronoWidget.style.display = 'block';
-      const p = data.pronostic;
-      const total = Object.values(p.votes || {}).reduce((a,b) => a + b, 0);
-      const hasVoted = localStorage.getItem('prono_' + p.id);
-      
-      let html = `<div style="font-size:12px; font-weight:800; color:#fff; margin-bottom:10px;">${p.matchName}</div>`;
-      
-      if (hasVoted) {
-        html += `<p style="font-size:11px; color:#38bdf8; font-weight:800; margin-bottom:8px;">✅ Merci pour ton pronostic !</p>`;
-        ['Victoire MOB', 'Match Nul', 'Victoire Adv'].forEach(opt => {
-          const count = p.votes[opt] || 0;
-          const pct = total > 0 ? Math.round((count / total) * 100) : 0;
-          html += `<div style="margin-bottom:6px;">
-            <div style="display:flex; justify-content:space-between; font-size:11px; color:#fff; margin-bottom:2px;"><span>${opt}</span><span>${pct}%</span></div>
-            <div style="background:#1f2937; height:6px; border-radius:3px;"><div style="background:#38bdf8; width:${pct}%; height:100%; border-radius:3px;"></div></div>
-          </div>`;
-        });
-      } else {
-        ['Victoire MOB', 'Match Nul', 'Victoire Adv'].forEach(opt => {
-          html += `<button class="vote-player-btn" style="border-color:rgba(56,189,248,0.3);" onclick="submitProno('${opt}')"><span>${opt}</span><span style="color:#38bdf8;">VOTER ➔</span></button>`;
-        });
-      }
-      pronoContent.innerHTML = html;
-    } else {
-      pronoWidget.style.display = 'none';
-    }
-  }
-
-  // 2. AFFICHAGE DE L'HOMME DU MATCH
-  if (data.stats && data.stats.activeVote) {
-    const v = data.stats.activeVote;
-    const hasVoted = localStorage.getItem('voted_' + v.id);
-    let html = `
-      <div class="vote-header-tag">⭐ ÉLECTION DU JOUEUR DU MATCH</div>
-      <div style="font-size:12px; font-weight:800; color:#fff; margin-bottom:8px;">${v.matchName}</div>
-    `;
-    if (hasVoted) {
-      const totalVotes = Object.values(v.votes || {}).reduce((a,b) => a + b, 0);
-      const top = (v.candidates || []).reduce((a, b) => ((v.votes&&v.votes[a])||0) > ((v.votes&&v.votes[b])||0) ? a : b);
-      const topPct = totalVotes > 0 ? Math.round((((v.votes&&v.votes[top])||0) / totalVotes) * 100) : 0;
-      html += `<p style="font-size:12px; color:var(--mob-green-neon); font-weight:800;">✅ Voté ! (<b>${top}</b> mène avec <b>${topPct}%</b>)</p>`;
-    } else {
-      (v.candidates || []).slice(0, 3).forEach(c => {
-        const img = getPlayerImg(c);
-        html += `
-          <button class="vote-player-btn" onclick="submitVote('${escapeQuotes(c)}')">
-            <div class="vote-player-info">
-              <img src="${img}" class="vote-avatar">
-              <span>${c}</span>
-            </div>
-            <span class="vote-cta-icon">VOTER ➔</span>
-          </button>
+      if (data.stats && data.stats.activeVote) {
+        const v = data.stats.activeVote;
+        const hasVoted = localStorage.getItem('voted_' + v.id);
+        let html = `
+          <div class="vote-header-tag">⭐ ÉLECTION DU JOUEUR DU MATCH</div>
+          <div style="font-size:12px; font-weight:800; color:#fff; margin-bottom:8px;">${v.matchName}</div>
         `;
-      });
-      if ((v.candidates || []).length > 3) {
-        html += `<div style="font-size:10px; color:var(--mob-gold); cursor:pointer; margin-top:5px;" onclick="switchTab('stats', document.querySelectorAll('.tab')[5])">+ Voir tous les candidats</div>`;
+        if (hasVoted) {
+          const totalVotes = Object.values(v.votes || {}).reduce((a,b) => a + b, 0);
+          const top = (v.candidates || []).reduce((a, b) => ((v.votes&&v.votes[a])||0) > ((v.votes&&v.votes[b])||0) ? a : b);
+          const topPct = totalVotes > 0 ? Math.round((((v.votes&&v.votes[top])||0) / totalVotes) * 100) : 0;
+          html += `<p style="font-size:12px; color:var(--mob-green-neon); font-weight:800;">✅ Voté ! (<b>${top}</b> mène avec <b>${topPct}%</b>)</p>`;
+        } else {
+          (v.candidates || []).slice(0, 3).forEach(c => {
+            const img = getPlayerImg(c);
+            html += `
+              <button class="vote-player-btn" onclick="submitVote('${escapeQuotes(c)}')">
+                <div class="vote-player-info">
+                  <img src="${img}" class="vote-avatar">
+                  <span>${c}</span>
+                </div>
+                <span class="vote-cta-icon">VOTER ➔</span>
+              </button>
+            `;
+          });
+          if ((v.candidates || []).length > 3) {
+            html += `<div style="font-size:10px; color:var(--mob-gold); cursor:pointer; margin-top:5px;" onclick="switchTab('stats', document.querySelectorAll('.tab')[3])">+ Voir tous les candidats</div>`;
+          }
+        }
+        container.innerHTML = html;
+        return;
       }
+
+      if (data.stats && data.stats.elu) {
+        const e = data.stats.elu;
+        container.innerHTML = `
+          <div class="vote-header-tag">🏆 HOMME DU MATCH ÉLU</div>
+          <div style="display:flex; align-items:center; gap:10px; margin:8px 0; text-align:left;">
+            <img src="${e.img || getPlayerImg(e.nom)}" class="vote-avatar" style="width:40px; height:40px; border-color:var(--mob-gold);">
+            <div>
+              <div style="font-size:13px; font-weight:900; color:#fff;">${e.nom}</div>
+              <div style="font-size:10.5px; color:var(--mob-gold);">${e.titre || 'Élu par les supporters'}</div>
+            </div>
+          </div>
+          <div style="font-size:10.5px; color:#bbb; text-align:left; max-height:40px; overflow:hidden; text-overflow:ellipsis;">${e.texte || ''}</div>
+          <button onclick="switchTab('stats', document.querySelectorAll('.tab')[3])" style="margin-top:8px; font-size:11px; padding:4px 10px; background:#1b241c; border:1px solid var(--mob-gold); color:var(--mob-gold); width:100%;">Lire l'article complet ➔</button>
+        `;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="vote-header-tag">🏆 HOMME DU MATCH</div>
+        <p style="font-size:11px; color:#aaa; margin:5px 0;">Le vote s'ouvrira dès la fin de la rencontre.</p>
+      `;
     }
-    container.innerHTML = html;
-    return;
-  }
 
-  if (data.stats && data.stats.elu) {
-    const e = data.stats.elu;
-    container.innerHTML = `
-      <div class="vote-header-tag">🏆 HOMME DU MATCH ÉLU</div>
-      <div style="display:flex; align-items:center; gap:10px; margin:8px 0; text-align:left;">
-        <img src="${e.img || getPlayerImg(e.nom)}" class="vote-avatar" style="width:40px; height:40px; border-color:var(--mob-gold);">
-        <div>
-          <div style="font-size:13px; font-weight:900; color:#fff;">${e.nom}</div>
-          <div style="font-size:10.5px; color:var(--mob-gold);">${e.titre || 'Élu par les supporters'}</div>
-        </div>
-      </div>
-      <div style="font-size:10.5px; color:#bbb; text-align:left; max-height:40px; overflow:hidden; text-overflow:ellipsis;">${e.texte || ''}</div>
-      <button onclick="switchTab('stats', document.querySelectorAll('.tab')[5])" style="margin-top:8px; font-size:11px; padding:4px 10px; background:#1b241c; border:1px solid var(--mob-gold); color:var(--mob-gold); width:100%;">Lire l'article complet ➔</button>
-    `;
-    return;
-  }
-
-  container.innerHTML = `
-    <div class="vote-header-tag">🏆 HOMME DU MATCH</div>
-    <p style="font-size:11px; color:#aaa; margin:5px 0;">Le vote s'ouvrira dès la fin de la rencontre.</p>
-  `;
-}
-async function submitProno(choice) {
-  if (!data.pronostic) return;
-  const p = data.pronostic;
-  if (localStorage.getItem('prono_' + p.id)) return;
-  if (!db) return alert("Indisponible.");
-  
-  try {
-    await runTransaction(ref(db, 'data_v10/pronostic/votes/' + choice), (cur) => (typeof cur === 'number' ? cur : 0) + 1);
-    localStorage.setItem('prono_' + p.id, 'true');
-    renderHomeVoteWidget();
-  } catch (e) {
-    alert("Erreur de vote.");
-  }
-}
     async function submitVote(pName) {
       if (!data.stats || !data.stats.activeVote) return;
       const v = data.stats.activeVote;
@@ -3455,18 +3229,6 @@ async function submitProno(choice) {
         const actions = isAdmin ? `<div class="pc-actions"><button class="btn-small btn-edit" onclick="openModalDirigeant(${idx})">✏️</button><button class="btn-small btn-del" onclick="deleteItem('dirigeants',${idx})">🗑️</button></div>` : '';
         return `<div class="player-card">${actions}<img src="${d.img || 'https://upload.wikimedia.org/wikipedia/commons/3/37/MO_Bejaia_logo.png'}"><div class="pc-info"><div class="pc-name">${d.nom}</div><div class="pc-pos">${d.fonction}</div></div></div>`;
       }).join('');
-    // ✅ Affichage du Palmarès
-const gridPalmares = document.getElementById('grid-palmares');
-if (gridPalmares) {
-  gridPalmares.innerHTML = (data.palmares || []).map(p => `
-    <div class="palmares-card">
-      <span class="palmares-icon">${p.icon || '🏆'}</span>
-      <div class="palmares-titre">${p.titre}</div>
-      <div class="palmares-annee">${p.annee}</div>
-      <div class="palmares-desc">${p.desc || ''}</div>
-    </div>
-  `).join('');
-}
     }
 
     function renderMob() {
@@ -4002,37 +3764,6 @@ if (!next) {
       calNextType = (data.coupe || []).indexOf(next) >= 0 ? 'coupe' : 'championnat';
       const calBtn = document.getElementById('nextMatchCalBtn');
       if (calBtn) calBtn.style.display = next.date ? '' : 'none';
-    // ✅ Calcul du Face-à-Face
-const h2hContainer = document.getElementById('h2h-container');
-if (h2hContainer) {
-  const adv = (next.dom === 'MO Béjaïa') ? next.ext : next.dom;
-  const pastMatches = (data.championnat || []).concat(data.coupe || []).filter(m => 
-    hasScore(m) && (m.dom === adv || m.ext === adv) && (m.dom === 'MO Béjaïa' || m.ext === 'MO Béjaïa')
-  );
-  
-  if (pastMatches.length > 0) {
-    let w = 0, d = 0, l = 0;
-    pastMatches.forEach(m => {
-      const mobIsDom = m.dom === 'MO Béjaïa';
-      const sd = parseInt(m.sd), se = parseInt(m.se);
-      const mobScore = mobIsDom ? sd : se;
-      const advScore = mobIsDom ? se : sd;
-      if (mobScore > advScore) w++;
-      else if (mobScore < advScore) l++;
-      else d++;
-    });
-    const total = w + d + l;
-    document.getElementById('h2h-w').style.width = ((w / total) * 100) + '%';
-    document.getElementById('h2h-d').style.width = ((d / total) * 100) + '%';
-    document.getElementById('h2h-l').style.width = ((l / total) * 100) + '%';
-    document.getElementById('h2h-txt-w').textContent = w + ' V';
-    document.getElementById('h2h-txt-d').textContent = d + ' N';
-    document.getElementById('h2h-txt-l').textContent = l + ' D';
-    h2hContainer.style.display = 'block';
-  } else {
-    h2hContainer.style.display = 'none';
-  }
-}  
       document.getElementById('nextMatchBanner').style.display = 'block';
     }
 
@@ -4059,15 +3790,13 @@ window.scrollToComments = function() {
 
     async function saveToFirebase() {
       if (!db || !auth.currentUser) { 
-  alert("🛑 ERREUR : Tu n'es pas connecté en Admin à Firebase !");
-  console.warn("Non connecté à Firebase Auth, impossible de sauvegarder.");
+        console.warn("Non connecté à Firebase Auth, impossible de sauvegarder.");
         if (isAdmin) console.log("Tentative de sauvegarde locale (mode admin déconnecté)"); 
         return; 
       }
       try { 
         const cleanData = sanitizeData(data);
-        await set(ref(db, 'data_v10'), cleanData);
-        try { localStorage.setItem('mob_cache_v1', JSON.stringify(cleanData)); } catch(e) {}
+        await set(ref(db, 'data_v10'), cleanData); 
       } catch (e) { 
         console.error('Erreur sauvegarde générale', e); 
       }
@@ -4139,7 +3868,6 @@ window.scrollToComments = function() {
               if (fb.fdm && Array.isArray(fb.fdm)) data.fdm = fb.fdm;
               if (fb.breves && Array.isArray(fb.breves)) data.breves = fb.breves;
               if (fb.stats) data.stats = fb.stats;
-              if (fb.pronostic) data.pronostic = fb.pronostic;
               if (fb.match_stats) data.match_stats = fb.match_stats;
               if (fb.historique && Array.isArray(fb.historique)) data.historique = fb.historique;
               if (fb.stades && Array.isArray(fb.stades)) { data.stades = fb.stades; STADES = fb.stades; }
@@ -4313,7 +4041,6 @@ window.scrollToComments = function() {
     window.openFDMView = openFDMView;
     window.openModalAllBreves = () => openModal('modalAllBreves');
     window.submitVote = submitVote;
-    window.submitProno = submitProno;
     window.resetVote = resetVote;
     window.openModalCreateVote = openModalCreateVote;
     window.saveNewVote = saveNewVote;
@@ -4485,7 +4212,6 @@ window.addEventListener('hashchange', function() {
       };
       if (!data[sec]) data[sec] = [];
       if (idx === '') data[sec].push(m); else data[sec][parseInt(idx, 10)] = m;
-      alert("Le site a récupéré : " + m.dom + " " + m.sd + " - " + m.se + " " + m.ext);
       await saveToFirebase();
       closeModal('modalMatch');
       renderAll();
@@ -4950,27 +4676,20 @@ window.addEventListener('hashchange', function() {
 
     /* ===== CARTE D'IDENTITE (joueurs et staff technique) ===== */
     function ficheCarteHtml(item) {
-  const c = (item && item.carte) || {};
-  
-  const rows = [
-    ['👤 Nom & Prénom', c.nomPrenom], 
-    ['📅 Date & lieu de naissance', c.naissance], 
-    ['🌍 Nationalité', c.nationalite],
-    ['⚽ Poste', c.poste], 
-    ['📏 Gabarit', c.gabarit], 
-    ['👟 Pied fort', c.piedFort],
-    ['⏪ Dernier club', c.dernierClub], 
-    ['⏩ Nouveau club', c.nouveauClub]
-  ].filter(r => r[1]);
-  
-  if (!rows.length && !c.parcours && !c.obs) return '';
-  
-  return `<div class="carte-id"><div class="carte-id-titre">🪪 CARTE D'IDENTITÉ</div>`
-    + rows.map(r => `<div class="carte-row"><span>${r[0]}</span><b>${editoEsc(r[1])}</b></div>`).join('')
-    + (c.parcours ? `<div class="carte-parcours"><span>📜 Parcours</span><div>${editoEsc(c.parcours)}</div></div>` : '')
-    + (c.obs ? `<div class="carte-obs">ℹ️ OBS : ${editoEsc(c.obs)}</div>` : '')
-    + `</div>`;
-}
+      const c = (item && item.carte) || {};
+      const rows = [
+        ['Nom & Prénom', c.nomPrenom], ['Date & lieu de naissance', c.naissance], ['Nationalité', c.nationalite],
+        ['Poste', c.poste], ['Gabarit', c.gabarit], ['Pied fort', c.piedFort],
+        ['Dernier club', c.dernierClub], ['Nouveau club', c.nouveauClub]
+      ].filter(r => r[1]);
+      if (!rows.length && !c.parcours && !c.obs) return '';
+      return `<div class="carte-id"><div class="carte-id-titre">🪪 CARTE D'IDENTITÉ</div>`
+        + rows.map(r => `<div class="carte-row"><span>${r[0]}</span><b>${editoEsc(r[1])}</b></div>`).join('')
+        + (c.parcours ? `<div class="carte-parcours"><span>Parcours</span><div>${editoEsc(c.parcours)}</div></div>` : '')
+        + (c.obs ? `<div class="carte-obs">ℹ️ OBS : ${editoEsc(c.obs)}</div>` : '')
+        + `</div>`;
+    }
+
     function carteAdminBtn(type, idx) {
       return isAdmin ? `<div style="text-align:center; margin-top:12px;"><button class="btn-small btn-edit" style="font-size:13px; padding:8px 14px;" onclick="carteOpenForm('${type}', ${idx})">✏️ Carte d'identité</button></div>` : '';
     }
