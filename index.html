@@ -3038,15 +3038,38 @@ container.innerHTML = sortedButeurs.map((b, i) => {
 async function submitProno(choice) {
   if (!data.pronostic) return;
   const p = data.pronostic;
-  if (localStorage.getItem('prono_' + p.id)) return;
-  if (!db) return alert("Indisponible.");
   
+  if (localStorage.getItem('prono_' + p.id)) {
+    alert("Vous avez déjà voté pour ce pronostic.");
+    return;
+  }
+  
+  if (!db) {
+    alert("Connexion indisponible. Vérifiez votre réseau.");
+    return;
+  }
+
   try {
-    await runTransaction(ref(db, 'data_v10/pronostic/votes/' + choice), (cur) => (typeof cur === 'number' ? cur : 0) + 1);
+    const voteRef = ref(db, 'data_v10/pronostic/votes/' + choice);
+    
+    const result = await runTransaction(voteRef, (current) => {
+      if (current === null) return 1;
+      if (typeof current === 'number') return current + 1;
+      return 1;
+    });
+    
+    if (!result.committed) {
+      alert("Le vote n'a pas pu être enregistré. Réessayez.");
+      return;
+    }
+    
     localStorage.setItem('prono_' + p.id, 'true');
     renderHomeVoteWidget();
+    alert("✅ Votre pronostic a bien été enregistré !");
+    
   } catch (e) {
-    alert("Erreur de vote.");
+    console.error("Erreur pronostic:", e);
+    alert("Erreur de vote. Vérifiez votre connexion et réessayez.\nDétail : " + e.message);
   }
 }
     async function submitVote(pName) {
