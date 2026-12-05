@@ -4116,8 +4116,8 @@ window.addEventListener('hashchange', function() {
       
       STADES.push(newStade);
       
-      if (!data.stades) data.stades = STADES;
-      data.stades.push(newStade);
+      data.stades = STADES;
+      
       
       const selectStade = document.getElementById('fStade');
       if (selectStade) {
