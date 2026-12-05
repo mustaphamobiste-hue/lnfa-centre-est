@@ -2776,7 +2776,7 @@ function closeModal(id) {
         `;
         if (hasVoted) {
           const totalVotes = Object.values(v.votes || {}).reduce((a,b) => a + b, 0);
-          const top = (v.candidates || []).reduce((a, b) => ((v.votes&&v.votes[a])||0) > ((v.votes&&v.votes[b])||0) ? a : b);
+          const top = (v.candidates || []).reduce((a, b) => ((v.votes&&v.votes[a])||0) > ((v.votes&&v.votes[b])||0) ? a : b, '');
           const topPct = totalVotes > 0 ? Math.round((((v.votes&&v.votes[top])||0) / totalVotes) * 100) : 0;
           html += `<p style="font-size:12px; color:var(--mob-green-neon); font-weight:800;">✅ Voté ! (<b>${top}</b> mène avec <b>${topPct}%</b>)</p>`;
         } else {
@@ -2945,7 +2945,7 @@ function closeModal(id) {
       const allPlayers = data.players || PLAYERS_INIT;
       const tituContainer = document.getElementById('mStatsTitulairesGrid');
       tituContainer.innerHTML = Array.from({length: 11}).map((_, i) => {
-        const val = s.titulaires[i] || '';
+        const val = (s.titulaires || [])[i] || '';
         return `
           <div style="display:flex; align-items:center; gap:4px;">
             <span style="font-size:11px; color:#aaa; width:18px;">${i+1}.</span>
@@ -2959,7 +2959,7 @@ function closeModal(id) {
 
       const rempContainer = document.getElementById('mStatsRemplacantsGrid');
       rempContainer.innerHTML = Array.from({length: 9}).map((_, i) => {
-        const val = s.remplacants[i] || '';
+        const val = (s.remplacants || [])[i] || '';
         return `
           <div style="display:flex; align-items:center; gap:4px;">
             <span style="font-size:11px; color:#aaa; width:18px;">R${i+1}</span>
