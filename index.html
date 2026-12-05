@@ -3638,7 +3638,7 @@ document.getElementById('allBrevesList').innerHTML = list.map((b, i) => `
     async function saveBreve() {
       const idx = document.getElementById('editBreveIdx').value;
       const b = {
-        id: 'b' + Date.now(),
+        id: idx === '' ? 'b' + Date.now() : ((data.breves[parseInt(idx, 10)] || {}).id || 'b' + Date.now()),
         titre: document.getElementById('breveTitre').value.trim(),
         date: document.getElementById('breveDate').value,
         texte: document.getElementById('breveTexte').value.trim(),
@@ -4272,7 +4272,7 @@ window.addEventListener('hashchange', function() {
     async function saveNews() {
       const idx = document.getElementById('editNewsIdx').value;
       const a = {
-        id: 'a' + Date.now(),
+        id: idx === '' ? 'a' + Date.now() : ((data.articles[parseInt(idx, 10)] || {}).id || 'a' + Date.now()),
         cat: document.getElementById('nCat').value,
         titre: document.getElementById('nTitre').value,
         date: document.getElementById('nDate').value,
@@ -6052,7 +6052,7 @@ window.addEventListener('hashchange', function() {
     async function saveFDM() {
       const idx = document.getElementById('editFdmIdx').value;
       const f = {
-        id: 'fdm' + Date.now(),
+        id: idx === '' ? 'fdm' + Date.now() : ((data.fdm[parseInt(idx, 10)] || {}).id || 'fdm' + Date.now()),
         titre: document.getElementById('fdmTitre').value.trim(),
         date: document.getElementById('fdmDate').value,
         image: document.getElementById('fdmImg').value.trim(),
