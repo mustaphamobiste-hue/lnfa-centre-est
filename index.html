@@ -2009,7 +2009,7 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
  <!-- SCRIPT DU SITE -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-    import { getDatabase, ref, set, get, onValue, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+    import { getDatabase, ref, set, get, update, onValue, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
     import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
     const firebaseConfig = {
@@ -2793,7 +2793,7 @@ function closeModal(id) {
             `;
           });
           if ((v.candidates || []).length > 3) {
-            html += `<div style="font-size:10px; color:var(--mob-gold); cursor:pointer; margin-top:5px;" onclick="switchTab('stats', document.querySelectorAll('.tab')[3])">+ Voir tous les candidats</div>`;
+            html += `<div style="font-size:10px; color:var(--mob-gold); cursor:pointer; margin-top:5px;" onclick="switchTab('stats', document.querySelectorAll('.tab')[5])">+ Voir tous les candidats</div>`;
           }
         }
         container.innerHTML = html;
@@ -2812,7 +2812,7 @@ function closeModal(id) {
             </div>
           </div>
           <div style="font-size:10.5px; color:#bbb; text-align:left; max-height:40px; overflow:hidden; text-overflow:ellipsis;">${e.texte || ''}</div>
-          <button onclick="switchTab('stats', document.querySelectorAll('.tab')[3])" style="margin-top:8px; font-size:11px; padding:4px 10px; background:#1b241c; border:1px solid var(--mob-gold); color:var(--mob-gold); width:100%;">Lire l'article complet ➔</button>
+          <button onclick="switchTab('stats', document.querySelectorAll('.tab')[5])" style="margin-top:8px; font-size:11px; padding:4px 10px; background:#1b241c; border:1px solid var(--mob-gold); color:var(--mob-gold); width:100%;">Lire l'article complet ➔</button>
         `;
         return;
       }
@@ -3796,7 +3796,7 @@ window.scrollToComments = function() {
       }
       try { 
         const cleanData = sanitizeData(data);
-        await set(ref(db, 'data_v10'), cleanData); 
+        const upd = {}; Object.keys(cleanData).forEach(k => { if (k === 'visits' || k === 'stats') return; upd[k] = cleanData[k]; }); const st = cleanData.stats || {}; Object.keys(st).forEach(k => { if (k !== 'activeVote') upd['stats/' + k] = st[k]; }); const av = st.activeVote; if (!av) { upd['stats/activeVote'] = null; } else { Object.keys(av).forEach(k => { if (k !== 'votes') upd['stats/activeVote/' + k] = av[k]; }); } await update(ref(db, 'data_v10'), upd); 
       } catch (e) { 
         console.error('Erreur sauvegarde générale', e); 
       }
