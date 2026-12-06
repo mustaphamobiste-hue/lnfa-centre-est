@@ -2691,7 +2691,7 @@ function closeModal(id) {
           return `<tr><td><img src="${getPlayerImg(c[0])}" class="vote-avatar" style="width:24px; height:24px; vertical-align:middle; margin-right:6px;"> ${c[0]}</td><td>${c[1].jaune || 0}</td><td>${c[1].rouge || 0}</td></tr>`;
         }).join('');
       } else if (currentStatsSubTab === 'amendes') {
-        document.getElementById('tbody-amendes'); if (!isAdmin) { tbody.innerHTML = '<tr><td colspan="5" class="empty">Section réservée à l’administrateur.</td></tr>'; document.getElementById('total-amendes').textContent = ''; return; }
+        const tbody = document.getElementById('tbody-amendes'); 
         let totalDzd = 0;
         let html = '';
         
