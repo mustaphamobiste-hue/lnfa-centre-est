@@ -2573,7 +2573,7 @@ function closeModal(id) {
     }
 
     /* STATS & HOMME DU MATCH */
-    function renderStats() {
+    function renderStats() { const _ta = document.getElementById('subtab-stats-amendes'); if (_ta) _ta.style.display = isAdmin ? '' : 'none';
       if (currentStatsSubTab === 'vote') {
         const container = document.getElementById('voteContainer');
         let html = '';
@@ -2691,7 +2691,7 @@ function closeModal(id) {
           return `<tr><td><img src="${getPlayerImg(c[0])}" class="vote-avatar" style="width:24px; height:24px; vertical-align:middle; margin-right:6px;"> ${c[0]}</td><td>${c[1].jaune || 0}</td><td>${c[1].rouge || 0}</td></tr>`;
         }).join('');
       } else if (currentStatsSubTab === 'amendes') {
-        const tbody = document.getElementById('tbody-amendes');
+        document.getElementById('tbody-amendes'); if (!isAdmin) { tbody.innerHTML = '<tr><td colspan="5" class="empty">Section réservée à l’administrateur.</td></tr>'; document.getElementById('total-amendes').textContent = ''; return; }
         let totalDzd = 0;
         let html = '';
         
@@ -3240,7 +3240,7 @@ function closeModal(id) {
       
       // ✅ MODIFIÉ : on évite la duplication "Prochain match" + date (déjà dans la carte hero en haut)
       document.getElementById('mob-avant-auto').innerHTML = nextMatch ? `<b>${formatM(nextMatch)}</b>` : '';
-      document.getElementById('mob-day-auto').innerHTML = nextMatch && nextMatch.date === now.toISOString().split('T')[0] ? formatM(nextMatch) : (lastMatch && lastMatch.date === now.toISOString().split('T')[0] ? formatM(lastMatch) : '');
+      document.getElementById('mob-day-auto').innerHTML = nextMatch && nextMatch.date === agendaTodayStr() ? formatM(nextMatch) : (lastMatch && lastMatch.date === agendaTodayStr() ? formatM(lastMatch) : '');
       document.getElementById('mob-apres-auto').innerHTML = lastMatch ? `Dernier résultat : ${formatM(lastMatch)}` : '';
 
       const setContent = (prefix) => {
