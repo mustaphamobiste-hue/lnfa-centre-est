@@ -2812,7 +2812,7 @@ function closeModal(id) {
             </div>
           </div>
           <div style="font-size:10.5px; color:#bbb; text-align:left; max-height:40px; overflow:hidden; text-overflow:ellipsis;">${e.texte || ''}</div>
-          <button onclick="switchTab('stats', document.querySelectorAll('.tab')[5])" style="margin-top:8px; font-size:11px; padding:4px 10px; background:#1b241c; border:1px solid var(--mob-gold); color:var(--mob-gold); width:100%;">Lire l'article complet ➔</button>
+          <button onclick="switchTab('stats', document.querySelectorAll('.tab')[5]); switchSubTabStats('vote'); setTimeout(function(){ document.getElementById('voteContainer').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);" style="margin-top:8px; font-size:11px; padding:4px 10px; background:#1b241c; border:1px solid var(--mob-gold); color:var(--mob-gold); width:100%;">Lire l'article complet ➔</button>
         `;
         return;
       }
