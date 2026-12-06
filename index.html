@@ -2793,7 +2793,7 @@ function closeModal(id) {
             `;
           });
           if ((v.candidates || []).length > 3) {
-            html += `<div style="font-size:10px; color:var(--mob-gold); cursor:pointer; margin-top:5px;" onclick="switchTab('stats', document.querySelectorAll('.tab')[5])">+ Voir tous les candidats</div>`;
+            html += `<div style="font-size:10px; color:var(--mob-gold); cursor:pointer; margin-top:5px;" onclick="switchTab('stats', document.querySelectorAll('.tab')[5]); switchSubTabStats('vote'); setTimeout(function(){ var v = document.querySelector('#voteContainer .vote-card') || document.getElementById('tab-stats'); v.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);">+ Voir tous les candidats</div>`;
           }
         }
         container.innerHTML = html;
