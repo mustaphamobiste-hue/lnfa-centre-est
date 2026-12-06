@@ -5882,7 +5882,7 @@ window.addEventListener('hashchange', function() {
       const img = p.img || 'https://upload.wikimedia.org/wikipedia/commons/3/37/MO_Bejaia_logo.png';
       document.getElementById('ficheBody').innerHTML =
         `<img class="fiche-photo" src="${esc(img)}" alt="${esc(nom)}">
-         <div class="fiche-titre">N°${esc(p.num)} ${esc(nom)}</div>
+         <div class="fiche-titre">N°${esc(p.num)} ${esc(nom)}${/capitaine/i.test((p.carte && p.carte.poste) || '') ? ' <span style="background:#f59e0b;color:#000;font-size:12px;font-weight:900;padding:2px 8px;border-radius:10px;vertical-align:middle;">🎖️ CAPITAINE</span>' : ''}</div>
          <div class="fiche-poste">${esc(p.poste)}</div>
          ${ficheCarteHtml(p)}
          <div class="fiche-grille">
