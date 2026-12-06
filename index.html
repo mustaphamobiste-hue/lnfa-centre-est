@@ -4679,14 +4679,14 @@ window.addEventListener('hashchange', function() {
     function ficheCarteHtml(item) {
       const c = (item && item.carte) || {};
       const rows = [
-        ['Nom & Prénom', c.nomPrenom], ['Date & lieu de naissance', c.naissance], ['Nationalité', c.nationalite],
-        ['Poste', c.poste], ['Gabarit', c.gabarit], ['Pied fort', c.piedFort],
-        ['Dernier club', c.dernierClub], ['Nouveau club', c.nouveauClub]
+        ['👤 Nom & Prénom', c.nomPrenom], ['🎂 Date & lieu de naissance', c.naissance], ['🌍 Nationalité', c.nationalite],
+        ['⚽ Poste', c.poste], ['📏 Gabarit', c.gabarit], ['🦶 Pied fort', c.piedFort],
+        ['⏪ Dernier club', c.dernierClub], ['⏩ Nouveau club', c.nouveauClub]
       ].filter(r => r[1]);
       if (!rows.length && !c.parcours && !c.obs) return '';
       return `<div class="carte-id"><div class="carte-id-titre">🪪 CARTE D'IDENTITÉ</div>`
         + rows.map(r => `<div class="carte-row"><span>${r[0]}</span><b>${editoEsc(r[1])}</b></div>`).join('')
-        + (c.parcours ? `<div class="carte-parcours"><span>Parcours</span><div>${editoEsc(c.parcours)}</div></div>` : '')
+        + (c.parcours ? `<div class="carte-parcours"><span>📜 Parcours</span><div>${editoEsc(c.parcours)}</div></div>` : '')
         + (c.obs ? `<div class="carte-obs">ℹ️ OBS : ${editoEsc(c.obs)}</div>` : '')
         + `</div>`;
     }
