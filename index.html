@@ -446,7 +446,7 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
   .news-card-title { font-size: 1.1em; font-weight: 900; color: #fff; margin-bottom: 5px; padding-right: 30px; }
   .news-card-date { font-size: 11px; color: var(--text-muted); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;}
   .btn-edit-news-text { background: #2980b9; color: white; border: none; padding: 3px 8px; border-radius: 4px; font-size: 11px; cursor: pointer; }
-  .news-card-preview { font-size: 13px; color: #cbd5e1; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .badge-new { display: inline-block; background: #ef4444; color: #fff; font-size: 10px; font-weight: 900; letter-spacing: 1px; padding: 2px 8px; border-radius: 10px; margin-right: 6px; vertical-align: middle; } .news-card-preview { font-size: 13px; color: #cbd5e1; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .article-full-text { line-height: 1.6; font-size: 14px; color: #e2e8f0; white-space: pre-wrap; margin-top: 10px; }
   .article-full-text a { color: var(--mob-green-neon); font-weight: bold; text-decoration: underline; }
   
@@ -2548,7 +2548,7 @@ function closeModal(id) {
           ${newsMediaHtml(a.image, false)}
           <div class="news-fade-body">
             <span class="news-fade-meta">📅 ${formatDate(a.date)}</span>
-            <div class="news-fade-title">${a.titre}</div>
+            <div class="news-fade-title">${(Date.now() - new Date(a.date + 'T12:00:00').getTime() < 259200000) ? '<span class="badge-new">🆕 NOUVEAU</span>' : ''}${a.titre}</div>
           </div>
         </div>
       `).join('') + `
@@ -3322,7 +3322,7 @@ function closeModal(id) {
         const realIdx = (data.articles || []).findIndex(art => art.id === a.id);
         const editBtn = isAdmin ? `<button class="btn-edit-news-text" onclick="event.stopPropagation(); openModalNews(${realIdx})">✏️ Modifier</button>` : '';
         const deleteBtn = isAdmin ? `<button class="btn-edit-news-text" style="background:#dc2626;" onclick="event.stopPropagation(); deleteItem('articles', ${realIdx})">🗑️ Supprimer</button>` : '';
-        return `<div class="news-card" onclick="openArticleModal('${a.id}')">${newsMediaHtml(a.image, true)}<div class="news-card-body"><div class="news-card-title">${a.titre}</div><div class="news-card-date">📅 ${formatDate(a.date)} ${editBtn} ${deleteBtn}</div><div class="news-card-preview">${a.texte}</div></div></div>`;
+        return `<div class="news-card" onclick="openArticleModal('${a.id}')">${newsMediaHtml(a.image, true)}<div class="news-card-body"><div class="news-card-title">${(Date.now() - new Date(a.date + 'T12:00:00').getTime() < 259200000) ? '<span class="badge-new">🆕 NOUVEAU</span>' : ''}${a.titre}</div><div class="news-card-date">📅 ${formatDate(a.date)} ${editBtn} ${deleteBtn}</div><div class="news-card-preview">${a.texte}</div></div></div>`;
       }).join('');
     }
 
