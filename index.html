@@ -2504,8 +2504,8 @@ function closeModal(id) {
         else { stats[m.dom].n++; stats[m.dom].pts++; stats[m.ext].n++; stats[m.ext].pts++; }
       });
 
-      const classement = equipesChampionnat.map(e => ({ equipe: e, ...stats[e], diff: stats[e].bp - stats[e].bc }))
-        .sort((a,b) => (b.pts - a.pts) || (b.diff - a.diff) || (b.bp - a.bp) || a.equipe.localeCompare(b.equipe));
+      const classement = classementFAF(jMax);
+         
 
       tbody.innerHTML = classement.map((c, idx) => {
         const pos = idx + 1;
