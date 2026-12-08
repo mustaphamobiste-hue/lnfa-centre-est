@@ -987,7 +987,7 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
         <select id="selectJourneeClas" onchange="renderClassementView()"></select>
       </div>
       <div class="table-wrap">
-        <<div style="display:flex;gap:12px;flex-wrap:wrap;padding:8px 10px;font-size:11px;color:#cbd5e1;"><span>🟢 Montée</span><span>🔵 Play-off</span><span>🔴 Relégation</span></div><table class="classement-table" style="min-width: 100%;">
+        <div style="display:flex;gap:12px;flex-wrap:wrap;padding:8px 10px;font-size:11px;color:#cbd5e1;"><span>🟢 Montée</span><span>🔵 Play-off</span><span>🔴 Relégation</span></div><table class="classement-table" style="min-width: 100%;">
           <thead><tr><th>Pos</th><th>Équipe</th><th>J</th><th>G</th><th>N</th><th>P</th><th>BP</th><th>BC</th><th>Diff</th><th>Pts</th></tr></thead>
           <tbody id="tbody-classement"></tbody>
         </table>
@@ -2513,7 +2513,7 @@ function closeModal(id) {
         if (pos === 1) z = 'zone-montee';
         else if (pos <= 3) z = 'zone-playoff';
         else if (pos >= 14) z = 'zone-relégation';
-        return `<<tr class="${z}${c.equipe === 'MO Béjaïa' ? ' row-mob' : ''}"><td><b>${pos === 1 ? '🥇' : pos === 2 ? '🥈' : pos === 3 ? '🥉' : pos}</b></td><td>${logoImg(c.equipe)}${c.equipe}</td><td>${c.j}</td><td>${c.g}</td><td>${c.n}</td><td>${c.p}</td><td>${c.bp}</td><td>${c.bc}</td><td>${c.diff>0?'+'+c.diff:c.diff}</td><td><b>${c.pts}</b></td></tr>`;
+        return `<tr class="${z}${c.equipe === 'MO Béjaïa' ? ' row-mob' : ''}"><td><b>${pos === 1 ? '🥇' : pos === 2 ? '🥈' : pos === 3 ? '🥉' : pos}</b></td><td>${logoImg(c.equipe)}${c.equipe}</td><td>${c.j}</td><td>${c.g}</td><td>${c.n}</td><td>${c.p}</td><td>${c.bp}</td><td>${c.bc}</td><td>${c.diff>0?'+'+c.diff:c.diff}</td><td><b>${c.pts}</b></td></tr>`;
       }).join('');
     }
 
