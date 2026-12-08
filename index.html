@@ -914,7 +914,7 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
   <!-- EDITORIAL A LA UNE -->
   <div id="editoBox"></div>
 
-  <!-- WIDGETS D'ACCUEIL -->
+  <div id="pronoWidget" class="home-vote-widget" style="display:none; margin-bottom:14px; border-color:#38bdf8;"></div><!-- WIDGETS D'ACCUEIL -->
   <div class="home-widgets">
     <div>
       <div style="font-size: 12px; font-weight: 800; color: var(--mob-green-neon); margin-bottom: 5px; padding-left: 5px;">📰 DERNIÈRES ACTUALITÉS</div>
@@ -3797,7 +3797,7 @@ window.scrollToComments = function() {
       }
       try { 
         const cleanData = sanitizeData(data);
-        const upd = {}; Object.keys(cleanData).forEach(k => { if (k === 'visits' || k === 'stats') return; upd[k] = cleanData[k]; }); const st = cleanData.stats || {}; Object.keys(st).forEach(k => { if (k !== 'activeVote') upd['stats/' + k] = st[k]; }); const av = st.activeVote; if (!av) { upd['stats/activeVote'] = null; } else { Object.keys(av).forEach(k => { if (k !== 'votes') upd['stats/activeVote/' + k] = av[k]; }); } await update(ref(db, 'data_v10'), upd); 
+        const upd = {}; Object.keys(cleanData).forEach(k => { if (k === 'visits' || k === 'stats' || k === 'pronostic') return; upd[k] = cleanData[k]; }); const st = cleanData.stats || {}; Object.keys(st).forEach(k => { if (k !== 'activeVote') upd['stats/' + k] = st[k]; }); const av = st.activeVote; if (!av) { upd['stats/activeVote'] = null; } else { Object.keys(av).forEach(k => { if (k !== 'votes') upd['stats/activeVote/' + k] = av[k]; }); } await update(ref(db, 'data_v10'), upd); 
       } catch (e) { 
         console.error('Erreur sauvegarde générale', e); 
       }
@@ -3821,7 +3821,7 @@ window.scrollToComments = function() {
       } catch(err) {
         console.error("Erreur dans renderAll:", err);
       }
-      try { renderEdito(); } catch (e) { console.warn('Edito:', e); }
+      try { renderProno(); } catch (e) { console.warn('Prono:', e); } try { renderEdito(); } catch (e) { console.warn('Edito:', e); }
       try { renderMobArchiveLinks(); } catch (e) { console.warn('ArchivesMob:', e); }
       try { renderCoupeAdminBar(); } catch (e) { console.warn('Coupe:', e); }
       try { renderMercato(); } catch (e) { console.warn('Mercato:', e); }
@@ -3861,7 +3861,7 @@ window.scrollToComments = function() {
               data.mobArchive = fb.mobArchive || {};
               data.footer = fb.footer || null;
               data.mercato = fb.mercato ? Object.values(fb.mercato) : [];
-              data.pageImages = fb.pageImages || null; data.penalites = fb.penalites ? Object.values(fb.penalites) : [];
+              data.pageImages = fb.pageImages || null; data.penalites = fb.penalites ? Object.values(fb.penalites) : []; data.pronostic = fb.pronostic || null; data.pronostic = fb.pronostic || null;
               if (fb.affiches) data.affiches = fb.affiches;
               if (fb.videos) data.videos = fb.videos;
               if (fb.articles && Array.isArray(fb.articles)) { data.articles = fb.articles; articles = fb.articles; }
@@ -6156,6 +6156,61 @@ window.addEventListener('hashchange', function() {
 async function addPenalite() { if (!isAdmin) return; const eq = (prompt('Équipe pénalisée (nom exact, ex : CA Batna) :') || '').trim(); if (!eq) return; if (EQUIPES.indexOf(eq) < 0) { alert("Équipe introuvable. Écrivez le nom exactement comme dans le classement."); return; } const pts = parseInt(prompt('Nombre de points retirés (ex : 3) :'), 10); if (!pts || pts < 1) return; const motif = (prompt('Motif (ex : décision de la commission de discipline) :') || '').trim(); if (editoNeedAuth()) return; if (!Array.isArray(data.penalites)) data.penalites = Object.values(data.penalites || {}); data.penalites.push({ equipe: eq, points: pts, motif: motif, date: new Date().toISOString().slice(0, 10) }); await saveToFirebase(); renderClassementView(); }
 async function removePenalite(i) { if (!isAdmin) return; if (!confirm('Annuler cette pénalité ?')) return; if (editoNeedAuth()) return; const lp = Array.isArray(data.penalites) ? data.penalites : Object.values(data.penalites || {}); lp.splice(i, 1); data.penalites = lp; await saveToFirebase(); renderClassementView(); }
 async function editPenalite(i) { if (!isAdmin) return; const lp = Array.isArray(data.penalites) ? data.penalites : Object.values(data.penalites || {}); const p = lp[i]; if (!p) return; const eq = (prompt('Équipe pénalisée :', p.equipe) || '').trim(); if (!eq) return; if (EQUIPES.indexOf(eq) < 0) { alert('Équipe introuvable.'); return; } const pts = parseInt(prompt('Points retirés :', p.points), 10); if (!pts || pts < 1) return; const motif = (prompt('Motif :', p.motif || '') || '').trim(); if (editoNeedAuth()) return; lp[i] = { equipe: eq, points: pts, motif: motif, date: p.date || new Date().toISOString().slice(0, 10) }; data.penalites = lp; await saveToFirebase(); renderClassementView(); } window.editPenalite = editPenalite; window.addPenalite = addPenalite; window.removePenalite = removePenalite;
+    function renderProno() {
+  const w = document.getElementById('pronoWidget'); if (!w) return;
+  const p = data.pronostic;
+  const tag = '<div class="vote-header-tag" style="color:#38bdf8;border-color:#38bdf8;background:rgba(56,189,248,0.1);">🎯 PRONOSTIC DU CRABE</div>';
+  if (!p || !p.matchName) {
+    if (!isAdmin) { w.style.display = 'none'; return; }
+    w.style.display = 'block';
+    w.innerHTML = tag + '<p style="font-size:11px;color:#aaa;margin:6px 0;">Aucun pronostic en cours.</p><button class="btn-small" style="background:#0ea5e9;" onclick="adminProno()">🎯 Lancer le pronostic</button>';
+    return;
+  }
+  w.style.display = 'block';
+  const votes = p.votes || {};
+  const lab = { 'Victoire MOB': '🟢 Victoire MOB', 'Match Nul': '⚪ Match nul', 'Victoire Adv': '🔴 Victoire adversaire' };
+  const total = Object.keys(lab).reduce((s, o) => s + (votes[o] || 0), 0);
+  let voted = false; try { voted = !!localStorage.getItem('prono_' + p.id); } catch (e) {}
+  let html = tag + '<div style="font-size:12px;font-weight:800;color:#fff;margin:6px 0 10px;">' + editoEsc(p.matchName) + '</div>';
+  if (voted) html += '<p style="font-size:11px;color:#38bdf8;font-weight:800;margin-bottom:8px;">✅ Merci pour ton pronostic !</p>';
+  Object.keys(lab).forEach(o => {
+    if (voted || isAdmin) {
+      const pct = total > 0 ? Math.round(((votes[o] || 0) / total) * 100) : 0;
+      html += '<div style="margin-bottom:6px;"><div style="display:flex;justify-content:space-between;font-size:11px;color:#fff;margin-bottom:2px;"><span>' + lab[o] + '</span><span>' + pct + '%</span></div><div style="background:#1f2937;height:6px;border-radius:3px;"><div style="background:#38bdf8;width:' + pct + '%;height:100%;border-radius:3px;"></div></div></div>';
+    } else {
+      html += '<button class="vote-player-btn" style="border-color:rgba(56,189,248,0.3);" onclick="submitProno(\'' + o + '\')"><span>' + lab[o] + '</span><span style="color:#38bdf8;">VOTER ➔</span></button>';
+    }
+  });
+  if (voted || isAdmin) html += '<div style="font-size:10px;color:#9ca3af;margin-top:4px;">' + total + ' vote(s)</div>';
+  if (isAdmin) html += '<div style="margin-top:8px;"><button class="btn-small" style="background:#0ea5e9;" onclick="adminProno()">🔄 Nouveau</button> <button class="btn-small btn-del" onclick="closeProno()">🗑️ Clôturer</button></div>';
+  w.innerHTML = html;
+}
+async function submitProno(choice) {
+  const p = data.pronostic; if (!p || !p.id) return;
+  try { if (localStorage.getItem('prono_' + p.id)) return; } catch (e) {}
+  if (!db) { alert('Le pronostic est indisponible pour le moment.'); return; }
+  try {
+    const idSnap = await get(ref(db, 'data_v10/pronostic/id'));
+    if (!idSnap.exists() || idSnap.val() !== p.id) { alert('Ce pronostic est terminé.'); return; }
+    await runTransaction(ref(db, 'data_v10/pronostic/votes/' + choice), cur => (typeof cur === 'number' ? cur : 0) + 1);
+    try { localStorage.setItem('prono_' + p.id, '1'); } catch (e) {}
+  } catch (e) { console.warn('Prono:', e); alert("Le vote n'a pas pu être enregistré. Réessayez plus tard."); return; }
+  renderProno();
+}
+async function adminProno() {
+  if (!isAdmin) return; if (editoNeedAuth()) return;
+  const def = calNextMatch ? (calNextMatch.dom + ' - ' + calNextMatch.ext) : '';
+  const name = (prompt('Match du pronostic :', def) || '').trim(); if (!name) return;
+  const obj = { id: 'p' + Date.now(), matchName: name };
+  try { await set(ref(db, 'data_v10/pronostic'), obj); data.pronostic = obj; } catch (e) { alert('Erreur : ' + e.message); }
+  renderProno();
+}
+async function closeProno() {
+  if (!isAdmin) return; if (!confirm('Clôturer le pronostic ?')) return; if (editoNeedAuth()) return;
+  try { await set(ref(db, 'data_v10/pronostic'), null); data.pronostic = null; } catch (e) {}
+  renderProno();
+}
+window.submitProno = submitProno; window.adminProno = adminProno; window.closeProno = closeProno;
   </script>
 </body>
 </html>
