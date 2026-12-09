@@ -446,7 +446,7 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
   .news-card-title { font-size: 1.1em; font-weight: 900; color: #fff; margin-bottom: 5px; padding-right: 30px; }
   .news-card-date { font-size: 11px; color: var(--text-muted); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;}
   .btn-edit-news-text { background: #2980b9; color: white; border: none; padding: 3px 8px; border-radius: 4px; font-size: 11px; cursor: pointer; }
-  .badge-new { display: inline-block; background: #ef4444; color: #fff; font-size: 10px; font-weight: 900; letter-spacing: 1px; padding: 2px 8px; border-radius: 10px; margin-right: 6px; vertical-align: middle; } .news-card-preview { font-size: 13px; color: #cbd5e1; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .row-mob-match td { background: rgba(245,158,11,0.10); font-weight: 800; } .row-mob-match td:first-child { border-left: 5px solid #f59e0b; } .row-mob-match.res-w td { background: rgba(22,163,74,0.18); } .row-mob-match.res-w td:first-child { border-left-color: #16a34a; } .row-mob-match.res-d td { background: rgba(156,163,175,0.14); } .row-mob-match.res-d td:first-child { border-left-color: #9ca3af; } .row-mob-match.res-l td { background: rgba(220,38,38,0.18); } .row-mob-match.res-l td:first-child { border-left-color: #dc2626; } .badge-new { display: inline-block; background: #ef4444; color: #fff; font-size: 10px; font-weight: 900; letter-spacing: 1px; padding: 2px 8px; border-radius: 10px; margin-right: 6px; vertical-align: middle; } .news-card-preview { font-size: 13px; color: #cbd5e1; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .article-full-text { line-height: 1.6; font-size: 14px; color: #e2e8f0; white-space: pre-wrap; margin-top: 10px; }
   .article-full-text a { color: var(--mob-green-neon); font-weight: bold; text-decoration: underline; }
   
@@ -962,7 +962,7 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>J</th><th>Date</th><th>Heure</th><th>Domicile</th><th>Extérieur</th><th>Stade</th><th>Obs.</th><th class="col-actions" style="display:none;">Actions</th></tr></thead>
+          <thead><tr><th>🏁 J</th><th>📅 Date</th><th>🕒 Heure</th><th>🏠 Domicile</th><th>✈️ Extérieur</th><th>🏟️ Stade</th><th>📝 Obs.</th><th class="col-actions" style="display:none;">Actions</th></tr></thead>
           <tbody id="tbody-programme"></tbody>
         </table>
       </div>
@@ -975,7 +975,7 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>J</th><th>Date</th><th>Domicile</th><th>Score</th><th>Extérieur</th><th>Stade</th><th>Obs.</th><th class="col-actions" style="display:none;">Actions</th></tr></thead>
+          <thead><tr><th>🏁 J</th><th>📅 Date</th><th>🏠 Domicile</th><th>⚽ Score</th><th>✈️ Extérieur</th><th>🏟️ Stade</th><th>📝 Obs.</th><th class="col-actions" style="display:none;">Actions</th></tr></thead>
           <tbody id="tbody-resultats"></tbody>
         </table>
       </div>
@@ -2465,7 +2465,7 @@ function closeModal(id) {
       tbody.innerHTML = matches.map(m => {
         const idx = data.championnat.indexOf(m);
         const act = isAdmin ? `<td class="col-actions"><button class="btn-small btn-edit" onclick="openModalMatch('championnat',${idx})">✏️</button><button class="btn-small btn-del" onclick="deleteItem('championnat',${idx})">🗑️</button></td>` : `<td class="col-actions" style="display:none;"></td>`;
-        return `<tr><td><b>J${m.journee}</b></td><td>${formatDate(m.date)}${calMiniBtn(m, 'championnat')}</td><td>${m.heure||'15:00'}</td><td>${logoImg(m.dom)}${m.dom}</td><td>${logoImg(m.ext)}${m.ext}</td><td>${m.stade||'—'}</td><td class="obs">${m.obs||'—'}</td>${act}</tr>`;
+        return `<tr class="${(m.dom === 'MO Béjaïa' || m.ext === 'MO Béjaïa') ? 'row-mob-match' : ''}"><td><b>J${m.journee}</b></td><td>${formatDate(m.date)}${calMiniBtn(m, 'championnat')}</td><td>${m.heure||'15:00'}</td><td>${logoImg(m.dom)}${m.dom}</td><td>${logoImg(m.ext)}${m.ext}</td><td>${m.stade||'—'}</td><td class="obs">${m.obs||'—'}</td>${act}</tr>`;
       }).join('');
     }
 
@@ -2479,7 +2479,7 @@ function closeModal(id) {
         const idx = data.championnat.indexOf(m);
         const sc = hasScore(m) ? `<span class="score">${m.sd} - ${m.se}</span>` : `<span style="color:#666;">vs</span>`;
         const act = isAdmin ? `<td class="col-actions"><button class="btn-small btn-edit" onclick="openModalMatch('championnat',${idx})">✏️</button><button class="btn-small btn-del" onclick="deleteItem('championnat',${idx})">🗑️</button></td>` : `<td class="col-actions" style="display:none;"></td>`;
-        return `<tr><td><b>J${m.journee}</b></td><td>${formatDate(m.date)}</td><td>${logoImg(m.dom)}${m.dom}</td><td>${sc}</td><td>${logoImg(m.ext)}${m.ext}</td><td>${m.stade||'—'}</td><td class="obs">${m.obs||'—'}</td>${act}</tr>`;
+        return `<tr class="${(m.dom === 'MO Béjaïa' || m.ext === 'MO Béjaïa') ? 'row-mob-match' + (!hasScore(m) ? '' : (Number(m.dom === 'MO Béjaïa' ? m.sd : m.se) > Number(m.dom === 'MO Béjaïa' ? m.se : m.sd) ? ' res-w' : (Number(m.dom === 'MO Béjaïa' ? m.sd : m.se) < Number(m.dom === 'MO Béjaïa' ? m.se : m.sd) ? ' res-l' : ' res-d'))) : ''}"><td><b>J${m.journee}</b></td><td>${formatDate(m.date)}</td><td>${logoImg(m.dom)}${m.dom}</td><td>${sc}</td><td>${logoImg(m.ext)}${m.ext}</td><td>${m.stade||'—'}</td><td class="obs">${m.obs||'—'}</td>${act}</tr>`;
       }).join('');
     }
 
