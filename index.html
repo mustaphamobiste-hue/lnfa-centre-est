@@ -3821,7 +3821,7 @@ window.scrollToComments = function() {
       } catch(err) {
         console.error("Erreur dans renderAll:", err);
       }
-      try { renderProno(); } catch (e) { console.warn('Prono:', e); } try { renderEdito(); } catch (e) { console.warn('Edito:', e); }
+      try { renderProno(); } catch (e) { console.warn('Prono:', e); } try { autoProno(); } catch (e) { console.warn('AutoProno:', e); } try { renderEdito(); } catch (e) { console.warn('Edito:', e); }
       try { renderMobArchiveLinks(); } catch (e) { console.warn('ArchivesMob:', e); }
       try { renderCoupeAdminBar(); } catch (e) { console.warn('Coupe:', e); }
       try { renderMercato(); } catch (e) { console.warn('Mercato:', e); }
@@ -6211,6 +6211,28 @@ async function closeProno() {
   renderProno();
 }
 window.submitProno = submitProno; window.adminProno = adminProno; window.closeProno = closeProno;
+    let autoPronoBusy = false;
+async function autoProno() {
+  if (autoPronoBusy || !isAdmin || !auth || !auth.currentUser || !db || !calNextMatch) return;
+  const m = calNextMatch;
+  if (!m.date) return;
+  const delai = new Date(m.date + 'T' + (m.heure || '15:00')) - new Date();
+  if (delai < 0 || delai > 7 * 86400000) return;
+  const p = data.pronostic;
+  if (p && p.matchName) {
+    if (p.dom === m.dom && p.ext === m.ext) return;
+    const fini = !!(p.dom && (data.championnat || []).concat(data.coupe || []).some(x => x.dom === p.dom && x.ext === p.ext && hasScore(x)));
+    if (!fini) return;
+  }
+  autoPronoBusy = true;
+  try {
+    const obj = { id: 'p' + Date.now(), matchName: m.dom + ' - ' + m.ext, dom: m.dom, ext: m.ext };
+    await set(ref(db, 'data_v10/pronostic'), obj);
+    data.pronostic = obj;
+    renderProno();
+  } catch (e) { console.warn('AutoProno:', e); }
+  autoPronoBusy = false;
+}
   </script>
 </body>
 </html>
