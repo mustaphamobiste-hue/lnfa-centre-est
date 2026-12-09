@@ -1001,7 +1001,7 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
       <div id="coupeAdminBar"></div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Tour</th><th>Date</th><th>Heure</th><th>Domicile</th><th>Score</th><th>Extérieur</th><th>Stade</th><th>Obs.</th><th class="col-actions" style="display:none;">Actions</th></tr></thead>
+          <thead><tr><th>🏆 Tour</th><th>📅 Date</th><th>🕒 Heure</th><th>🏠 Domicile</th><th>⚽ Score</th><th>✈️ Extérieur</th><th>🏟️ Stade</th><th>📝 Obs.</th><th class="col-actions" style="display:none;">Actions</th></tr></thead>
           <tbody id="tbody-coupe-mob"></tbody>
         </table>
       </div>
@@ -2526,7 +2526,7 @@ function closeModal(id) {
         const idx = data.coupe.indexOf(m);
         const sc = hasScore(m) ? `<span class="score">${m.sd} - ${m.se}</span>` : 'vs';
         const act = isAdmin ? `<td class="col-actions"><button class="btn-small btn-edit" onclick="openModalMatch('coupe',${idx})">✏️</button><button class="btn-small btn-del" onclick="deleteItem('coupe',${idx})">🗑️</button></td>` : `<td class="col-actions" style="display:none;"></td>`;
-        return `<tr><td><b>${m.journee||'Tour'}</b></td><td>${formatDate(m.date)}${calMiniBtn(m, 'coupe')}</td><td>${m.heure||'15:00'}</td><td>${logoImg(m.dom)}${m.dom}</td><td>${sc}</td><td>${logoImg(m.ext)}${m.ext}</td><td>${m.stade||'—'}</td><td class="obs">${m.obs||'—'}</td>${act}</tr>`;
+        return `<tr class="row-mob-match${!hasScore(m) ? '' : (() => { const a = Number(m.dom === 'MO Béjaïa' ? m.sd : m.se), b = Number(m.dom === 'MO Béjaïa' ? m.se : m.sd); return a > b ? ' res-w' : (a < b ? ' res-l' : (/qualifi|tab|penalt|pénalt/i.test(m.obs || '') ? ' res-w' : ' res-d')); })()}"><td><b>🏆 ${m.journee||'Tour'}</b></td><td>${formatDate(m.date)}${calMiniBtn(m, 'coupe')}</td><td>${m.heure||'15:00'}</td><td>${logoImg(m.dom)}${m.dom}</td><td>${sc}</td><td>${logoImg(m.ext)}${m.ext}</td><td>${m.stade||'—'}</td><td class="obs">${m.obs||'—'}</td>${act}</tr>`;
       }).join('');
     }
 
