@@ -3843,7 +3843,7 @@ window.scrollToComments = function() {
       setTimeout(hideSplash, 6000);
 
       try {
-        trackVisit();
+        try { if (!sessionStorage.getItem('mob_visit')) { sessionStorage.setItem('mob_visit', '1'); trackVisit(); } } catch (e) { trackVisit(); }
         const onSnap = (snap) => {
           try {
             if (snap.exists()) {
