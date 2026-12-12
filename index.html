@@ -1658,7 +1658,7 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
     </div>
   </div>
 
-  <div class="modal" id="modalPageImg">
+  <div class="modal" id="modalPageImg" style="z-index: 3500;">
     <div class="modal-content">
       <span class="modal-close" onclick="closeModal('modalPageImg')">×</span>
       <h3>🖼️ Image</h3>
@@ -1671,7 +1671,7 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
     </div>
   </div>
 
-  <div class="modal" id="modalImgZoom">
+  <div class="modal" id="modalImgZoom" style="z-index: 3500;">
     <div class="modal-content">
       <span class="modal-close" onclick="closeModal('modalImgZoom')">×</span>
       <div id="imgZoomBody"></div>
@@ -1967,7 +1967,7 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
     </div>
   </div>
 
-  <div class="modal" id="modalAddPhoto">
+  <div class="modal" id="modalAddPhoto" style="z-index: 3500;">
     <div class="modal-content">
       <span class="modal-close" onclick="closeModal('modalAddPhoto')">×</span>
       <h3>📸 Ajouter une photo à l'album</h3>
@@ -2218,6 +2218,44 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
     };
 
     let articles = [...ARTICLES_INIT];
+        let privateAmendes = {};
+
+    async function savePrivateAmendes() {
+      if (!db || !auth || !auth.currentUser) return;
+      try {
+        await set(ref(db, 'admin_private/amendes'), sanitizeData(privateAmendes));
+      } catch (e) {
+        console.error('Erreur sauvegarde amendes:', e);
+      }
+    }
+
+    async function loadPrivateAmendes() {
+      if (!db || !auth || !auth.currentUser) return;
+      try {
+        const snap = await get(ref(db, 'admin_private/amendes'));
+        privateAmendes = (snap.exists() && snap.val()) ? snap.val() : {};
+        let migrated = false;
+        if (data.match_stats) {
+          Object.keys(data.match_stats).forEach(key => {
+            const m = data.match_stats[key];
+            if (m && m.amendesList) {
+              if (Array.isArray(m.amendesList) && m.amendesList.length > 0 && !privateAmendes[key]) {
+                privateAmendes[key] = m.amendesList;
+              }
+              delete m.amendesList;
+              migrated = true;
+            }
+          });
+        }
+        if (migrated) {
+          await savePrivateAmendes();
+          await saveToFirebase();
+        }
+        renderStats();
+      } catch (e) {
+        console.warn('Chargement amendes privées:', e);
+      }
+    }
 
     function escapeQuotes(str) { return str ? String(str).replace(/'/g, "\\'") : ""; }
 
@@ -2317,6 +2355,7 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
         updateStatsAdminButtons();
         closeModal('modalAdmin');
         alert('✅ Admin connecté avec succès !');
+        loadPrivateAmendes();
         renderAll();
       } catch (error) {
         console.error(error);
@@ -2327,6 +2366,7 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
     async function logoutAdmin() {
       try { await signOut(auth); } catch(e) {}
       isAdmin = false;
+      privateAmendes = {};
       currentAdminEmail = "";
       document.getElementById('adminBadge').innerHTML = '';
       document.getElementById('adminPanel').style.display = 'none';
@@ -2363,6 +2403,41 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
     }
   }
 }
+        if (auth) {
+      onAuthStateChanged(auth, (user) => {
+        if (user && user.email === ADMIN_EMAIL) {
+          if (!isAdmin) {
+            isAdmin = true;
+            document.getElementById('adminBadge').innerHTML = '<span style="background:#27ae60;color:white;padding:3px 8px;border-radius:12px;font-size:11px;margin-left:8px;">ADMIN</span>';
+            document.getElementById('adminPanel').style.display = 'block';
+            document.getElementById('visitCounter').style.display = 'flex';
+            document.getElementById('btnAddFdm').style.display = 'block';
+            document.getElementById('rencontres-admin-toolbar').style.display = 'flex';
+            document.getElementById('allBrevesAdminToolbar').style.display = 'block';
+            document.querySelectorAll('.col-actions').forEach(el => el.style.display = 'table-cell');
+            ['news-toolbar', 'club-toolbar', 'mob-avant-toolbar', 'mob-day-toolbar', 'mob-apres-toolbar', 'media-toolbar', 'stats-toolbar', 'historique-toolbar'].forEach(id => {
+              const el = document.getElementById(id); if (el) el.style.display = 'flex';
+            });
+            updateStatsAdminButtons();
+            loadPrivateAmendes();
+            renderAll();
+          }
+        } else if (isAdmin) {
+          isAdmin = false;
+          privateAmendes = {};
+          document.getElementById('adminBadge').innerHTML = '';
+          document.getElementById('adminPanel').style.display = 'none';
+          document.getElementById('visitCounter').style.display = 'none';
+          document.getElementById('rencontres-admin-toolbar').style.display = 'none';
+          document.getElementById('allBrevesAdminToolbar').style.display = 'none';
+          document.querySelectorAll('.col-actions').forEach(el => el.style.display = 'none');
+          ['btnAddFdm', 'news-toolbar', 'media-toolbar', 'club-toolbar', 'mob-avant-toolbar', 'mob-day-toolbar', 'mob-apres-toolbar', 'stats-toolbar', 'historique-toolbar'].forEach(id => {
+            const el = document.getElementById(id); if (el) el.style.display = 'none';
+          });
+          renderAll();
+        }
+      });
+    }
 
 function closeModal(id) { 
   const target = document.getElementById(id);
@@ -2443,11 +2518,21 @@ function closeModal(id) {
       const unplayed = data.championnat.filter(m => !hasScore(m)).map(m => parseInt(m.journee)).filter(Boolean);
       const nextP = unplayed.length > 0 ? Math.min(...unplayed) : lastP;
 
-      if (selP) { selP.innerHTML = opts; if (!selP.value) selP.value = nextP; }
-      if (selR) { selR.innerHTML = opts; if (!selR.value) selR.value = lastP; }
-      if (selC) { 
-        selC.innerHTML = `<option value="all">Général (Actuel)</option>` + journees.map(j => `<option value="${j}">Après la Journée ${j}</option>`).join(''); 
-        if (!selC.value) selC.value = lastP; 
+            const prevP = selP && selP.options.length ? selP.value : '';
+      const prevR = selR && selR.options.length ? selR.value : '';
+      const prevC = selC && selC.options.length ? selC.value : '';
+
+      if (selP) {
+        selP.innerHTML = opts;
+        selP.value = (prevP && journees.includes(parseInt(prevP))) ? prevP : String(nextP);
+      }
+      if (selR) {
+        selR.innerHTML = opts;
+        selR.value = (prevR && journees.includes(parseInt(prevR))) ? prevR : String(lastP);
+      }
+      if (selC) {
+        selC.innerHTML = `<option value="all">Général (Actuel)</option>` + journees.map(j => `<option value="${j}">Après la Journée ${j}</option>`).join('');
+        selC.value = (prevC && (prevC === 'all' || journees.includes(parseInt(prevC)))) ? prevC : 'all';
       }
     }
 
@@ -2548,7 +2633,7 @@ function closeModal(id) {
           ${newsMediaHtml(a.image, false)}
           <div class="news-fade-body">
             <span class="news-fade-meta">📅 ${formatDate(a.date)}</span>
-            <div <div class="news-fade-title">${(Date.now() - new Date(a.date + 'T12:00:00').getTime() < 259200000) ? '<span class="badge-new">🆕 NOUVEAU</span>' : ''}${a.titre}</div>
+            <div class="news-fade-title">${(Date.now() - new Date(a.date + 'T12:00:00').getTime() < 259200000) ? '<span class="badge-new">🆕 NOUVEAU</span>' : ''}${a.titre}</div>
           </div>
         </div>
       `).join('') + `
@@ -2695,21 +2780,20 @@ function closeModal(id) {
         let totalDzd = 0;
         let html = '';
         
-        if (data.match_stats) {
-          Object.keys(data.match_stats).forEach(key => {
-            const match = data.match_stats[key];
-            if (match.amendesList) {
-              match.amendesList.forEach(a => {
-                totalDzd += parseFloat(a.montant) || 0;
-                html += `<tr>
-                  <td>${formatDate(a.dateReelle)}</td>
-                  <td>${a.nom || '-'}</td>
-                  <td>${a.responsable || '-'}</td>
-                  <td>${a.montant || 0} DZD</td>
-                  <td>${a.motif || '-'}</td>
-                </tr>`;
-              });
-            }
+                if (isAdmin && privateAmendes) {
+          Object.keys(privateAmendes).forEach(key => {
+            const list = Array.isArray(privateAmendes[key]) ? privateAmendes[key] : Object.values(privateAmendes[key] || {});
+            list.forEach(a => {
+              if (!a) return;
+              totalDzd += parseFloat(a.montant) || 0;
+              html += `<tr>
+                <td>${formatDate(a.dateReelle)}</td>
+                <td>${editoEsc(a.nom || '-')}</td>
+                <td>${editoEsc(a.responsable || '-')}</td>
+                <td>${parseFloat(a.montant) || 0} DZD</td>
+                <td>${editoEsc(a.motif || '-')}</td>
+              </tr>`;
+            });
           });
         }
         
@@ -2985,9 +3069,9 @@ function closeModal(id) {
 
       const aList = document.getElementById('mStatsAmendesList');
       aList.innerHTML = '';
-      if (s.amendesList && s.amendesList.length > 0) {
-        s.amendesList.forEach(a => addAmendeRow(a.dateReelle, a.nom, a.responsable, a.montant, a.motif));
-      }
+            const rawAm = (privateAmendes && privateAmendes[key]) ? privateAmendes[key] : (s.amendesList || []);
+      const amArr = Array.isArray(rawAm) ? rawAm : Object.values(rawAm || {});
+      amArr.forEach(a => { if (a) addAmendeRow(a.dateReelle, a.nom, a.responsable, a.montant, a.motif); });
 
       openModal('modalMatchStats');
     }
@@ -3158,8 +3242,11 @@ function closeModal(id) {
         changements,
         buteurs,
         cartons,
-        amendesList
+        
       };
+      if (amendesList.length > 0) privateAmendes[key] = amendesList;
+      else delete privateAmendes[key];
+      await savePrivateAmendes();
 
       await saveToFirebase();
       closeModal('modalMatchStats');
@@ -3172,6 +3259,10 @@ function closeModal(id) {
       if (confirm(`Supprimer la fiche statistique de la ${key} ?`)) {
         if (data.match_stats && data.match_stats[key]) {
           delete data.match_stats[key];
+          if (privateAmendes && privateAmendes[key]) {
+            delete privateAmendes[key];
+            await savePrivateAmendes();
+          }
           await saveToFirebase();
           openModalMatchStatsList();
         }
@@ -3268,14 +3359,11 @@ function closeModal(id) {
       
       const vidApres = document.getElementById('mob-apres-video');
       const vidCap = document.getElementById('mob-apres-video-caption');
-      if (data.videos.apres && data.videos.apres.url) { 
-        let url = data.videos.apres.url; let embedUrl = url;
-        if (url.includes("youtube.com/shorts/")) embedUrl = `https://www.youtube.com/embed/${url.split("shorts/")[1].split("?")[0]}`;
-        else if (url.includes("youtu.be/")) embedUrl = `https://www.youtube.com/embed/${url.split("youtu.be/")[1].split("?")[0]}`;
-        else if (url.includes("youtube.com/watch")) embedUrl = `https://www.youtube.com/embed/${url.split("v=")[1].split("&")[0]}`;
-        vidApres.src = embedUrl; vidApres.style.display = 'block'; 
+          const ytApres = (data.videos && data.videos.apres && data.videos.apres.url) ? editoYoutubeId(data.videos.apres.url) : null;
+      if (ytApres) {
+        vidApres.src = 'https://www.youtube.com/embed/' + ytApres; vidApres.style.display = 'block';
         if (data.videos.apres.txt) { vidCap.textContent = data.videos.apres.txt; vidCap.style.display = 'block'; } else { vidCap.style.display = 'none'; }
-      } else { 
+      } else {
         if (vidApres) vidApres.style.display = 'none'; 
         if (vidCap) vidCap.style.display = 'none'; 
       }
@@ -3382,11 +3470,10 @@ function closeModal(id) {
           gridVideos.innerHTML = isAdmin ? '<p style="text-align:center; color:#888; padding:25px;">Aucune vidéo. Cliquez sur « ➕ Ajouter une Vidéo » pour commencer.</p>' : '<p style="text-align:center; color:#888; padding:25px;">🎥 Les vidéos arrivent bientôt !</p>';
         } else {
           gridVideos.innerHTML = data.medias.videos.map((v, i) => {
-            let embedUrl = "";
-            let thumbUrl = "https://upload.wikimedia.org/wikipedia/commons/3/37/MO_Bejaia_logo.png";
-            if (v.url.includes("youtube.com/shorts/")) { const id = v.url.split("shorts/")[1].split("?")[0]; embedUrl = `https://www.youtube.com/embed/${id}`; thumbUrl = `https://img.youtube.com/vi/${id}/0.jpg`; }
-            else if (v.url.includes("youtu.be/")) { const id = v.url.split("youtu.be/")[1].split("?")[0]; embedUrl = `https://www.youtube.com/embed/${id}`; thumbUrl = `https://img.youtube.com/vi/${id}/0.jpg`; }
-            else if (v.url.includes("youtube.com/watch")) { const id = v.url.split("v=")[1].split("&")[0]; embedUrl = `https://www.youtube.com/embed/${id}`; thumbUrl = `https://img.youtube.com/vi/${id}/0.jpg`; }
+                        const ytId = (v && v.url) ? editoYoutubeId(v.url) : null;
+            const embedUrl = ytId ? `https://www.youtube.com/embed/${ytId}` : "";
+            const thumbUrl = ytId ? `https://img.youtube.com/vi/${ytId}/mqdefault.jpg` : CRAB_IMG;
+            const safeTitre = editoEsc((v && v.titre) || '');
             return `
               <div class="video-item">
                 ${isAdmin ? `
@@ -3395,9 +3482,9 @@ function closeModal(id) {
                     <button class="btn-small btn-del" onclick="deleteVideoMedia(${i})">🗑️</button>
                   </div>
                 ` : ''}
-                <h5 style="padding-right:40px;">${v.titre}</h5>
-                <div onclick="openVideoModal('${embedUrl}', '${escapeQuotes(v.titre)}')">
-                  <img src="${thumbUrl}" class="video-thumb" alt="${v.titre}">
+                <h5 style="padding-right:40px;">${safeTitre}</h5>
+                <div onclick="openVideoModal('${embedUrl}', '${editoEsc(escapeQuotes((v && v.titre) || ''))}')">
+                  <img src="${thumbUrl}" class="video-thumb" alt="${safeTitre}" loading="lazy">
                 </div>
               </div>
             `;
@@ -3725,27 +3812,32 @@ document.getElementById('allBrevesList').innerHTML = list.map((b, i) => `
       const now = new Date();
       const validMob = (data.championnat || []).concat(data.coupe || []).filter(m => (m.dom === 'MO Béjaïa' || m.ext === 'MO Béjaïa') && !hasScore(m) && (!m.obs || !m.obs.toLowerCase().includes('report')));
       if (validMob.length === 0) { document.getElementById('nextMatchBanner').style.display = 'none'; return; }
-      validMob.sort((a,b) => { if(a.date && b.date) return new Date(a.date + 'T' + (a.heure || '15:00')) - new Date(b.date + 'T' + (b.heure || '15:00')); return 0; });
-      let next = validMob.find(m => m.date && new Date(m.date + 'T' + (m.heure || '15:00')) > now);
-if (!next) {
-  validMob.sort((a,b) => new Date(b.date + 'T' + (b.heure || '15:00')) - new Date(a.date + 'T' + (a.heure || '15:00')));
-  next = validMob[0];
-}
+            const parseDzDate = (d, h) => {
+        if (!d) return new Date(NaN);
+        const cleanH = String(h || '15:00').trim().replace('h', ':').slice(0, 5);
+        return new Date(d + 'T' + (/^\d{2}:\d{2}$/.test(cleanH) ? cleanH : '15:00') + ':00+01:00');
+      };
+      validMob.sort((a,b) => { if (a.date && b.date) return parseDzDate(a.date, a.heure) - parseDzDate(b.date, b.heure); return 0; });
+      let next = validMob.find(m => m.date && parseDzDate(m.date, m.heure) > now);
+      if (!next) {
+        validMob.sort((a,b) => parseDzDate(b.date, b.heure) - parseDzDate(a.date, a.heure));
+        next = validMob[0];
+      }
       if (!next) { document.getElementById('nextMatchBanner').style.display = 'none'; return; }
-      
+
       const domEl = document.getElementById('nextMatchDom');
       const extEl = document.getElementById('nextMatchExt');
-      if (domEl) domEl.innerHTML = logoImg(next.dom) + next.dom;
-      if (extEl) extEl.innerHTML = logoImg(next.ext) + next.ext;
+      if (domEl) domEl.innerHTML = logoImg(next.dom) + editoEsc(next.dom);
+      if (extEl) extEl.innerHTML = logoImg(next.ext) + editoEsc(next.ext);
 
       if (next.date) {
-        const matchDate = new Date(next.date + 'T' + (next.heure || '15:00'));
+        const matchDate = parseDzDate(next.date, next.heure);
         const p = next.date.split('-');
         document.getElementById('nextMatchDate').textContent = '📅 ' + p[2] + '/' + p[1] + '/' + p[0] + ' à ' + (next.heure || '15:00') + (next.stade ? ' • ' + next.stade : '');
         if (countdownInterval) clearInterval(countdownInterval);
         function tick() {
           const diff = matchDate - new Date();
-          if (diff <= 0) { ['cdDays','cdHours','cdMins','cdSecs'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = '0'; }); return; }
+          if (isNaN(diff) || diff <= 0) { ['cdDays','cdHours','cdMins','cdSecs'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = '0'; }); return; }
           const d = Math.floor(diff / 86400000);
           const h = Math.floor((diff % 86400000) / 3600000);
           const m = Math.floor((diff % 3600000) / 60000);
@@ -3772,8 +3864,9 @@ if (!next) {
       currentArticleForShare = a;
       document.getElementById('articleTitle').textContent = a.titre;
       document.getElementById('articleDate').textContent = '📅 ' + formatDate(a.date);
-      document.getElementById('articleImg').src = a.image;
-      document.getElementById('articleImg').style.display = 'block';
+      const artImgEl = document.getElementById('articleImg');
+      if (a.image && pageImgSafe(a.image)) { artImgEl.src = a.image; artImgEl.style.display = 'block'; artImgEl.onerror = () => { artImgEl.style.display = 'none'; }; }
+      else { artImgEl.removeAttribute('src'); artImgEl.style.display = 'none'; }
       document.getElementById('articleText').innerHTML = formatText(a.texte) + '<div style="margin-top:20px;padding-top:20px;border-top:1px solid #333;"><h4 style="color:var(--mob-green-neon);font-size:14px;margin-bottom:10px;">💬 Commentaires (via GitHub)</h4><div id="giscusBox"></div></div>'; loadGiscus('article-' + a.id);
       openModal('modalArticle');
       
@@ -3849,29 +3942,32 @@ window.scrollToComments = function() {
             if (snap.exists()) {
               const fb = snap.val();
               try { if (!snap.__fromCache) localStorage.setItem('mob_cache_v1', JSON.stringify(fb)); } catch (e) {}
-              if (fb.championnat && Array.isArray(fb.championnat)) data.championnat = fb.championnat;
-              if (fb.coupe && Array.isArray(fb.coupe)) data.coupe = fb.coupe;
-              if (fb.players && Array.isArray(fb.players)) data.players = fb.players;
-              if (fb.staff && Array.isArray(fb.staff)) data.staff = fb.staff;
-              if (fb.dirigeants && Array.isArray(fb.dirigeants)) data.dirigeants = fb.dirigeants;
+                   const toArr = (v) => Array.isArray(v) ? v.filter(Boolean) : (v && typeof v === 'object' ? Object.values(v).filter(Boolean) : null);
+              if (fb.championnat) data.championnat = toArr(fb.championnat) || [];
+              if (fb.coupe) data.coupe = toArr(fb.coupe) || [];
+              if (fb.players) data.players = toArr(fb.players) || [];
+              if (fb.staff) data.staff = toArr(fb.staff) || [];
+              if (fb.dirigeants) data.dirigeants = toArr(fb.dirigeants) || [];
               if (fb.mob) data.mob = fb.mob;
               if (fb.live) data.live = fb.live;
               data.edito = fb.edito || null;
-              data.editoArchive = fb.editoArchive ? Object.values(fb.editoArchive) : [];
+              data.editoArchive = toArr(fb.editoArchive) || [];
               data.mobArchive = fb.mobArchive || {};
               data.footer = fb.footer || null;
-              data.mercato = fb.mercato ? Object.values(fb.mercato) : [];
-              data.pageImages = fb.pageImages || null; data.penalites = fb.penalites ? Object.values(fb.penalites) : []; data.pronostic = fb.pronostic || null; data.pronostic = fb.pronostic || null;
+              data.mercato = toArr(fb.mercato) || [];
+              data.pageImages = fb.pageImages || null;
+              data.penalites = toArr(fb.penalites) || [];
+              data.pronostic = fb.pronostic || null;
               if (fb.affiches) data.affiches = fb.affiches;
               if (fb.videos) data.videos = fb.videos;
-              if (fb.articles && Array.isArray(fb.articles)) { data.articles = fb.articles; articles = fb.articles; }
-              if (fb.medias) data.medias = fb.medias;
-              if (fb.fdm && Array.isArray(fb.fdm)) data.fdm = fb.fdm;
-              if (fb.breves && Array.isArray(fb.breves)) data.breves = fb.breves;
+              if (fb.articles) { data.articles = toArr(fb.articles) || []; articles = data.articles; }
+              if (fb.medias) data.medias = { albums: toArr(fb.medias.albums) || [], videos: toArr(fb.medias.videos) || [] };
+              if (fb.fdm) data.fdm = toArr(fb.fdm) || [];
+              if (fb.breves) data.breves = toArr(fb.breves) || [];
               if (fb.stats) data.stats = fb.stats;
               if (fb.match_stats) data.match_stats = fb.match_stats;
-              if (fb.historique && Array.isArray(fb.historique)) data.historique = fb.historique;
-              if (fb.stades && Array.isArray(fb.stades)) { data.stades = fb.stades; STADES = fb.stades; }
+              if (fb.historique) data.historique = toArr(fb.historique) || [];
+              if (fb.stades) { data.stades = toArr(fb.stades) || STADES; STADES = data.stades; }         
               
               if (fb.visits !== undefined) {
                 const total = typeof fb.visits === 'number' ? fb.visits : (fb.visits.count || 0);
@@ -3907,7 +4003,14 @@ window.scrollToComments = function() {
     document.getElementById('mainTitle').addEventListener('click', handleTitleClick);
     try { initShareAutoHide(); } catch (e) { console.warn('Partager:', e); }
     try { initGreenCrabs(); } catch (e) { console.warn('Crabes:', e); }
-    try { initCrestSwap(); } catch (e) { console.warn('Ecusson:', e); }
+    try { initCrestSwap(); } catch (e) { console.warn('Ecusson:', e);}
+                                       document.addEventListener('error', (e) => {
+      const img = e.target;
+      if (!img || img.tagName !== 'IMG' || img.dataset.fallbackDone || img.getAttribute('onerror')) return;
+      img.dataset.fallbackDone = '1';
+      if (img.closest('#tab-rencontres, #nextMatchBanner, #globalLiveBanner')) img.style.display = 'none';
+      else img.src = CRAB_IMG;
+    }, true);
     try { initInstall(); } catch (e) { console.warn('Installation:', e); }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadFromFirebase); else loadFromFirebase();
 
@@ -5905,7 +6008,7 @@ window.addEventListener('hashchange', function() {
         img: document.getElementById('pImg').value.trim()
       };
       if (!data.players) data.players = [];
-      if (idx === '') data.players.push(p); else data.players[parseInt(idx)] = p;
+      if (idx === '') data.players.push(p); else data.players[parseInt(idx)] = Object.assign({}, data.players[parseInt(idx)] || {}, p);
       await saveToFirebase();
       closeModal('modalPlayer');
       renderClub();
@@ -5925,7 +6028,7 @@ window.addEventListener('hashchange', function() {
       const idx = document.getElementById('editStaffIdx').value;
       const s = { nom: document.getElementById('sNom').value, fonction: document.getElementById('sFonction').value, img: document.getElementById('sImg').value };
       if (!data.staff) data.staff = [];
-      if (idx === '') data.staff.push(s); else data.staff[parseInt(idx)] = s;
+      if (idx === '') data.staff.push(s); else data.staff[parseInt(idx)] = Object.assign({}, data.staff[parseInt(idx)] || {}, s);
       await saveToFirebase();
       closeModal('modalStaff');
       renderClub();
@@ -6152,7 +6255,7 @@ window.addEventListener('hashchange', function() {
       renderMob();
     }
     function classementFAF(jMax) { const equipes = EQUIPES.filter(e => e !== 'WB Aïn Benian'); const lim = (jMax === 'all' || jMax === undefined) ? 9999 : parseInt(jMax); const joues = (data.championnat || []).filter(m => hasScore(m) && parseInt(m.journee) <= lim && equipes.indexOf(m.dom) >= 0 && equipes.indexOf(m.ext) >= 0); const stats = (liste, noms) => { const s = {}; noms.forEach(e => { s[e] = { j: 0, g: 0, n: 0, p: 0, bp: 0, bc: 0, pts: 0, bpExt: 0 }; }); liste.forEach(m => { if (!s[m.dom] || !s[m.ext]) return; const a = parseInt(m.sd), b = parseInt(m.se); s[m.dom].j++; s[m.ext].j++; s[m.dom].bp += a; s[m.dom].bc += b; s[m.ext].bp += b; s[m.ext].bc += a; s[m.ext].bpExt += b; if (a > b) { s[m.dom].g++; s[m.dom].pts += 3; s[m.ext].p++; } else if (a < b) { s[m.ext].g++; s[m.ext].pts += 3; s[m.dom].p++; } else { s[m.dom].n++; s[m.dom].pts++; s[m.ext].n++; s[m.ext].pts++; } }); return s; }; const general = stats(joues, equipes); const aller = stats(joues.filter(m => parseInt(m.journee) <= 15), equipes); const lp = Array.isArray(data.penalites) ? data.penalites : Object.values(data.penalites || {}); const penalites = {}; lp.forEach(p => { if (p && p.equipe) penalites[p.equipe] = (penalites[p.equipe] || 0) + (parseInt(p.points) || 0); }); equipes.forEach(e => { general[e].penalite = penalites[e] || 0; general[e].pts -= general[e].penalite; }); const departager = (groupe) => { if (groupe.length < 2) return groupe.map(e => ({ equipe: e, egalite: false })); const duel = stats(joues.filter(m => groupe.indexOf(m.dom) >= 0 && groupe.indexOf(m.ext) >= 0), groupe); const criteres = [e => duel[e].pts, e => duel[e].bp - duel[e].bc, e => aller[e].bp - aller[e].bc, e => aller[e].bp, e => aller[e].bpExt]; const rec = (liste, i) => { if (liste.length < 2) return liste.map(e => ({ equipe: e, egalite: false })); if (i >= criteres.length) return liste.map(e => ({ equipe: e, egalite: true })); const tri = liste.slice().sort((x, y) => criteres[i](y) - criteres[i](x)); let res = [], bloc = [tri[0]]; for (let k = 1; k < tri.length; k++) { if (criteres[i](tri[k]) === criteres[i](bloc[0])) { bloc.push(tri[k]); } else { res = res.concat(rec(bloc, i + 1)); bloc = [tri[k]]; } } return res.concat(rec(bloc, i + 1)); }; return rec(groupe, 0); }; const parPoints = equipes.slice().sort((a, b) => general[b].pts - general[a].pts); let resultat = [], blocPts = [parPoints[0]]; for (let k = 1; k < parPoints.length; k++) { if (general[parPoints[k]].pts === general[blocPts[0]].pts) { blocPts.push(parPoints[k]); } else { resultat = resultat.concat(departager(blocPts)); blocPts = [parPoints[k]]; } } resultat = resultat.concat(departager(blocPts)); return resultat.map(r => { const g = general[r.equipe]; return { equipe: r.equipe, j: g.j, g: g.g, n: g.n, p: g.p, bp: g.bp, bc: g.bc, diff: g.bp - g.bc, pts: g.pts, penalite: g.penalite, egalite: r.egalite }; }); }
-    function majPenalitesInfo(classement) { const box = document.getElementById('penalitesInfo'); if (!box) return; const lp = Array.isArray(data.penalites) ? data.penalites : Object.values(data.penalites || {}); let html = !isAdmin ? '' : lp.map((p, i) => p ? '⚠️ ' + editoEsc(p.equipe) + ' : −' + editoEsc(p.points) + ' pt(s)' + (p.motif ? ' (' + editoEsc(p.motif) + ')' : '') + (isAdmin ?' <button class="btn-small btn-edit" onclick="editPenalite(' + i + ')">✏️</button> <button class="btn-small btn-del" onclick="removePenalite(' + i + ')">🗑️</button>' : '') : '').join('<br>'); const egal = (classement || []).filter(c => c.egalite).map(c => c.equipe); if (egal.length) html += (html ? '<br>' : '') + "🔁 Égalité parfaite, match d'appui requis : " + egal.map(editoEsc).join(', '); box.innerHTML = html; }
+    function majPenalitesInfo(classement) { const box = document.getElementById('penalitesInfo'); if (!box) return; const lp = Array.isArray(data.penalites) ? data.penalites : Object.values(data.penalites || {}); let html = lp.map((p, i) => p ? '⚠️ ' + editoEsc(p.equipe) + ' : −' + editoEsc(p.points) + ' pt(s)' + (p.motif ? ' (' + editoEsc(p.motif) + ')' : '') + (isAdmin ?' <button class="btn-small btn-edit" onclick="editPenalite(' + i + ')">✏️</button> <button class="btn-small btn-del" onclick="removePenalite(' + i + ')">🗑️</button>' : '') : '').join('<br>'); const egal = (classement || []).filter(c => c.egalite).map(c => c.equipe); if (egal.length) html += (html ? '<br>' : '') + "🔁 Égalité parfaite, match d'appui requis : " + egal.map(editoEsc).join(', '); box.innerHTML = html; }
 async function addPenalite() { if (!isAdmin) return; const eq = (prompt('Équipe pénalisée (nom exact, ex : CA Batna) :') || '').trim(); if (!eq) return; if (EQUIPES.indexOf(eq) < 0) { alert("Équipe introuvable. Écrivez le nom exactement comme dans le classement."); return; } const pts = parseInt(prompt('Nombre de points retirés (ex : 3) :'), 10); if (!pts || pts < 1) return; const motif = (prompt('Motif (ex : décision de la commission de discipline) :') || '').trim(); if (editoNeedAuth()) return; if (!Array.isArray(data.penalites)) data.penalites = Object.values(data.penalites || {}); data.penalites.push({ equipe: eq, points: pts, motif: motif, date: new Date().toISOString().slice(0, 10) }); await saveToFirebase(); renderClassementView(); }
 async function removePenalite(i) { if (!isAdmin) return; if (!confirm('Annuler cette pénalité ?')) return; if (editoNeedAuth()) return; const lp = Array.isArray(data.penalites) ? data.penalites : Object.values(data.penalites || {}); lp.splice(i, 1); data.penalites = lp; await saveToFirebase(); renderClassementView(); }
 async function editPenalite(i) { if (!isAdmin) return; const lp = Array.isArray(data.penalites) ? data.penalites : Object.values(data.penalites || {}); const p = lp[i]; if (!p) return; const eq = (prompt('Équipe pénalisée :', p.equipe) || '').trim(); if (!eq) return; if (EQUIPES.indexOf(eq) < 0) { alert('Équipe introuvable.'); return; } const pts = parseInt(prompt('Points retirés :', p.points), 10); if (!pts || pts < 1) return; const motif = (prompt('Motif :', p.motif || '') || '').trim(); if (editoNeedAuth()) return; lp[i] = { equipe: eq, points: pts, motif: motif, date: p.date || new Date().toISOString().slice(0, 10) }; data.penalites = lp; await saveToFirebase(); renderClassementView(); } window.editPenalite = editPenalite; window.addPenalite = addPenalite; window.removePenalite = removePenalite;
