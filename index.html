@@ -42,9 +42,10 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
     gtag('config', 'G-9Q1GV46GFD');
   }
   if (localStorage.getItem('cookies_ok') === '1') { loadAnalytics(); }
+    document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,600;0,700;0,900;1,900&family=Teko:wght@700&display=swap' }));
 </script>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,600;0,700;0,900;1,900&family=Teko:wght@700&display=swap');
+  
 
   :root {
     --bg-dark: #070a08;
@@ -811,14 +812,11 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
     
     /* Bandeau Direct plus grand sur téléphone */
     .live-banner { font-size: 16px; padding: 14px 16px; }
-    /* Cacher les colonnes inutiles sur mobile pour la Coupe */
-#view-coupe th:nth-child(3), #view-coupe td:nth-child(3), /* Heure */
-#view-coupe th:nth-child(7), #view-coupe td:nth-child(7), /* Stade */
-#view-coupe th:nth-child(8), #view-coupe td:nth-child(8), /* Obs */
-#view-coupe th:nth-child(9), #view-coupe td:nth-child(9)  /* Actions */
-{
-  display: none !important;
-}
+        /* AllÃŠger le flou sur tÃŠlÃŠphone pour un dÃŠfilement plus fluide */
+    .news-media::before { filter: none; opacity: 0.25; }
+    .classement-table th:nth-child(2), .classement-table td:nth-child(2) { max-width: 140px; }
+    .visit-badge { bottom: 68px; }
+  }
   
 </style>
 </head>
@@ -1304,6 +1302,7 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
   <!-- ==================== TOUTES LES MODALES DU SITE ==================== -->
   
   <!-- MODALE STADE INFO -->
+
   <div class="modal" id="modalStadeInfo">
     <div class="modal-content">
       <span class="modal-close" onclick="closeModal('modalStadeInfo')">×</span>
@@ -1528,25 +1527,7 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
       <div id="articleDate" style="font-size:11px; color:#777; margin-bottom:8px;"></div>
       <img id="articleImg" src="" style="width:100%; border-radius:8px; margin-bottom:10px; display:none;">
       <div id="articleText" class="article-full-text">
-        <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #333;">
-  <h4 style="color: var(--mob-green-neon); font-size: 14px; margin-bottom: 10px;">💬 Commentaires (via GitHub)</h4>
-  <div class="giscus"></div>
-  <script src="https://giscus.app/client.js"
-          data-repo="mustaphamobiste-hue/lnfa-centre-est"
-          data-repo-id="R_kgDOVBdI4g"
-          data-category="Announcements"
-          data-category-id="DIC_kwDOVBdI4s4DK97_"
-          data-mapping="pathname"
-          data-strict="0"
-          data-reactions-enabled="1"
-          data-emit-metadata="0"
-          data-input-position="bottom"
-          data-theme="dark"
-          data-lang="fr"
-          crossorigin="anonymous"
-          async>
-  </script>
-</div>
+        
       </div>
       <div class="modal-actions" style="display:flex; justify-content:space-between; align-items:center;"><button onclick="scrollToComments()" style="background:#16a34a; color:white; padding:8px 16px; border-radius:6px; font-weight:bold; border:none; font-size:13px; cursor:pointer;">💬 Commenter</button><button class="btn-cancel" onclick="closeModal('modalArticle')">Fermer</button></div>
     </div>
@@ -3304,21 +3285,22 @@ function closeModal(id) {
       alert(`✅ Joueur ${nom} inscrit et ajouté à la liste !`);
     }
 
-    function renderClub() {
+        function renderClub() {
+      const defLogo = 'https://upload.wikimedia.org/wikipedia/commons/3/37/MO_Bejaia_logo.png';
       document.getElementById('grid-staff').innerHTML = (data.staff || []).map((s, idx) => {
         const actions = isAdmin ? `<div class="pc-actions"><button class="btn-small btn-edit" onclick="openModalStaff(${idx})">✏️</button><button class="btn-small btn-del" onclick="deleteItem('staff',${idx})">🗑️</button></div>` : '';
-        return `<div class="player-card" style="cursor:pointer" onclick="openFicheStaff(${idx}, event)">${actions}<img src="${s.img || 'https://upload.wikimedia.org/wikipedia/commons/3/37/MO_Bejaia_logo.png'}"><div class="pc-info"><div class="pc-name">${s.nom}</div><div class="pc-pos">${s.fonction}</div>${carteBadgeHtml(s)}</div></div>`;
+        return `<div class="player-card" style="cursor:pointer" onclick="openFicheStaff(${idx}, event)">${actions}<img src="${editoEsc(pageImgSafe(s.img) || defLogo)}" loading="lazy" alt="${editoEsc(s.nom)}"><div class="pc-info"><div class="pc-name">${editoEsc(s.nom)}</div><div class="pc-pos">${editoEsc(s.fonction)}</div>${carteBadgeHtml(s)}</div></div>`;
       }).join('');
 
       document.getElementById('grid-players').innerHTML = (data.players || []).sort((a,b) => a.num - b.num).map((p) => {
         const realIdx = (data.players || []).indexOf(p);
         const actions = isAdmin ? `<div class="pc-actions"><button class="btn-small btn-edit" onclick="openModalPlayer(${realIdx})">✏️</button><button class="btn-small btn-del" onclick="deleteItem('players',${realIdx})">🗑️</button></div>` : '';
-        return `<div class="player-card" style="cursor:pointer" onclick="openFichePlayer(${realIdx}, event)">${actions}<div class="pc-num">${p.num}</div><img src="${p.img || 'https://upload.wikimedia.org/wikipedia/commons/3/37/MO_Bejaia_logo.png'}"><div class="pc-info"><div class="pc-name">${p.nom}</div><div class="pc-pos">${p.poste}</div>${carteBadgeHtml(p)}</div></div>`;
+        return `<div class="player-card" style="cursor:pointer" onclick="openFichePlayer(${realIdx}, event)">${actions}<div class="pc-num">${editoEsc(p.num)}</div><img src="${editoEsc(pageImgSafe(p.img) || defLogo)}" loading="lazy" alt="${editoEsc(p.nom)}"><div class="pc-info"><div class="pc-name">${editoEsc(p.nom)}</div><div class="pc-pos">${editoEsc(p.poste)}</div>${carteBadgeHtml(p)}</div></div>`;
       }).join('');
 
       document.getElementById('grid-dirigeants').innerHTML = (data.dirigeants || []).map((d, idx) => {
         const actions = isAdmin ? `<div class="pc-actions"><button class="btn-small btn-edit" onclick="openModalDirigeant(${idx})">✏️</button><button class="btn-small btn-del" onclick="deleteItem('dirigeants',${idx})">🗑️</button></div>` : '';
-        return `<div class="player-card">${actions}<img src="${d.img || 'https://upload.wikimedia.org/wikipedia/commons/3/37/MO_Bejaia_logo.png'}"><div class="pc-info"><div class="pc-name">${d.nom}</div><div class="pc-pos">${d.fonction}</div></div></div>`;
+        return `<div class="player-card">${actions}<img src="${editoEsc(pageImgSafe(d.img) || defLogo)}" loading="lazy" alt="${editoEsc(d.nom)}"><div class="pc-info"><div class="pc-name">${editoEsc(d.nom)}</div><div class="pc-pos">${editoEsc(d.fonction)}</div></div></div>`;
       }).join('');
     }
 
@@ -3937,10 +3919,17 @@ window.scrollToComments = function() {
 
       try {
         try { if (!sessionStorage.getItem('mob_visit')) { sessionStorage.setItem('mob_visit', '1'); trackVisit(); } } catch (e) { trackVisit(); }
+ let _lastFp = '', _lastStatsFp = '', _lastPronoFp = '';       
         const onSnap = (snap) => {
+          let _needAll = true, _sfp = '', _pfp = '';
           try {
             if (snap.exists()) {
               const fb = snap.val();
+                            const _fp = JSON.stringify(Object.assign({}, fb, { visits: 0, stats: null, pronostic: null }));
+              _sfp = JSON.stringify(fb.stats || null);
+              _pfp = JSON.stringify(fb.pronostic || null);
+              _needAll = (_fp !== _lastFp);
+              _lastFp = _fp;
               try { if (!snap.__fromCache) localStorage.setItem('mob_cache_v1', JSON.stringify(fb)); } catch (e) {}
                    const toArr = (v) => Array.isArray(v) ? v.filter(Boolean) : (v && typeof v === 'object' ? Object.values(v).filter(Boolean) : null);
               if (fb.championnat) data.championnat = toArr(fb.championnat) || [];
@@ -3974,7 +3963,11 @@ window.scrollToComments = function() {
                 updateVisitDisplay(total);
               }
             }
-            renderAll();
+            if (_needAll) { _lastStatsFp = _sfp; _lastPronoFp = _pfp; renderAll(); }
+            else {
+              if (_sfp !== _lastStatsFp) { _lastStatsFp = _sfp; renderStats(); renderHomeVoteWidget(); }
+              if (_pfp !== _lastPronoFp) { _lastPronoFp = _pfp; renderProno(); }
+            }
             hideSplash();
             try { handleDeepLinkOnce(); } catch (e) { console.warn('Lien:', e); }
             if (statusEl) {
@@ -4011,6 +4004,12 @@ window.scrollToComments = function() {
       if (img.closest('#tab-rencontres, #nextMatchBanner, #globalLiveBanner')) img.style.display = 'none';
       else img.src = CRAB_IMG;
     }, true);
+    document.addEventListener('click', (e) => {
+      if (e.target && e.target.classList && e.target.classList.contains('modal') && e.target.classList.contains('active')) {
+        if (e.target.id === 'modalVideoPlayer') closeVideoModal();
+        else closeModal(e.target.id);
+      }
+    });
     try { initInstall(); } catch (e) { console.warn('Installation:', e); }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadFromFirebase); else loadFromFirebase();
 
@@ -4182,9 +4181,29 @@ window.addEventListener('hashchange', function() {
       } catch (e) {}
     };
     window.manageCookies = function() {
-      localStorage.removeItem('cookies_ok');
-      const banner = document.getElementById('cookie-banner');
-      if (banner) banner.style.display = 'block';
+      let val = null;
+      try { val = localStorage.getItem('cookies_ok'); } catch (e) {}
+      if (!document.getElementById('modalCookies')) {
+        document.body.insertAdjacentHTML('beforeend', `
+          <div class="modal" id="modalCookies" style="z-index:3500;">
+            <div class="modal-content" style="max-width:450px;">
+              <span class="modal-close" onclick="closeModal('modalCookies')">×</span>
+              <h3>🍪 Gestion des cookies</h3>
+              <p style="font-size:13px; line-height:1.6; color:#d1d5db; margin-bottom:10px;">Ce site utilise Google Analytics uniquement pour mesurer l'audience. Vous pouvez modifier votre choix à tout moment.</p>
+              <div id="cookiesModalStatus" style="font-size:12px; font-weight:800; color:var(--mob-gold); margin-bottom:14px;"></div>
+              <div class="modal-actions" style="justify-content:center;">
+                <button onclick="acceptCookies(); closeModal('modalCookies')">✅ Accepter</button>
+                <button class="btn-cancel" onclick="refuseCookies(); closeModal('modalCookies')">🚫 Refuser</button>
+              </div>
+            </div>
+          </div>`);
+      }
+      const box = document.getElementById('cookiesModalStatus');
+      if (box) {
+        box.textContent = val === '1' ? '✅ Actuellement : Cookies acceptés (Google Analytics actif).'
+                        : (val === '0' ? '🚫 Actuellement : Cookies refusés.' : '⚪ Actuellement : Aucun choix enregistré.');
+      }
+      openModal('modalCookies');
     };
     if (!localStorage.getItem('cookies_ok')) {
       const banner = document.getElementById('cookie-banner');
