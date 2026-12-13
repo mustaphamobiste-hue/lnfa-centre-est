@@ -2810,7 +2810,7 @@ function closeModal(id) {
                 if (!tempsData[joueur]) tempsData[joueur] = { matchs: 0, minutes: 0 };
                 tempsData[joueur].matchs++;
                 const minuteEntree = parseInt(entree.minute) || 0;
-                tempsData[joueur].minutes += (90 - minuteEntree);
+                tempsData[joueur].minutes += Math.max(1, 90 - minuteEntree);
               }
             });
           });
@@ -3382,7 +3382,7 @@ function closeModal(id) {
       }
     }
 
-    function renderNewsTab() {
+        function renderNewsTab() {
       const container = document.getElementById('news-container');
       const list = (articles && articles.length > 0) ? articles : ARTICLES_INIT;
       let sorted = [...list].sort((a,b) => (b.date||'').localeCompare(a.date||''));
@@ -3392,7 +3392,8 @@ function closeModal(id) {
         const realIdx = (data.articles || []).findIndex(art => art.id === a.id);
         const editBtn = isAdmin ? `<button class="btn-edit-news-text" onclick="event.stopPropagation(); openModalNews(${realIdx})">✏️ Modifier</button>` : '';
         const deleteBtn = isAdmin ? `<button class="btn-edit-news-text" style="background:#dc2626;" onclick="event.stopPropagation(); deleteItem('articles', ${realIdx})">🗑️ Supprimer</button>` : '';
-        return `<div class="news-card" onclick="openArticleModal('${a.id}')">${newsMediaHtml(a.image, true)}<div class="news-card-body"><div class="news-card-title">${(Date.now() - new Date(a.date + 'T12:00:00').getTime() < 259200000) ? '<span class="badge-new">🆕 NOUVEAU</span>' : ''}${a.titre}</div><div class="news-card-date">📅 ${formatDate(a.date)} ${editBtn} ${deleteBtn}</div><div class="news-card-preview">${a.texte}</div></div></div>`;
+        const isNew = (Date.now() - new Date(a.date + 'T12:00:00').getTime() < 259200000);
+        return `<div class="news-card" onclick="openArticleModal('${editoEsc(escapeQuotes(a.id))}')">${newsMediaHtml(a.image, true)}<div class="news-card-body"><div class="news-card-title">${isNew ? '<span class="badge-new">🆕 NOUVEAU</span>' : ''}${editoEsc(a.titre)}</div><div class="news-card-date">📅 ${formatDate(a.date)} ${editBtn} ${deleteBtn}</div><div class="news-card-preview">${editoEsc(a.texte)}</div></div></div>`;
       }).join('');
     }
 
@@ -3722,16 +3723,17 @@ document.getElementById('allBrevesList').innerHTML = list.map((b, i) => `
       closeModal('modalBreveEdit');
       renderBreves();
     }
-
     function renderHistoriqueDynamic() {
       const container = document.getElementById('historique-dynamic-sections');
       if (!container) return;
       const list = (data.historique && data.historique.length > 0) ? data.historique : HISTORIQUE_INIT;
-      
-      container.innerHTML = list.map((h, i) => `
+
+      container.innerHTML = list.map((h, i) => {
+        const safeImg = pageImgSafe(h && h.img);
+        return `
         <div class="historique-section">
           <div style="display:flex; justify-content:space-between; align-items:center;">
-            <div class="historique-section-title">${h.titre}</div>
+            <div class="historique-section-title">${editoEsc((h && h.titre) || '')}</div>
             ${isAdmin ? `
               <div style="display:flex; gap:4px;">
                 <button class="btn-small btn-edit" onclick="openModalHisto(${i})">✏️</button>
@@ -3739,13 +3741,14 @@ document.getElementById('allBrevesList').innerHTML = list.map((b, i) => `
               </div>
             ` : ''}
           </div>
-          <div class="historique-text">${formatText(h.texte)}</div>
-          ${h.img ? `
-            <img src="${h.img}" class="historique-image" onerror="this.style.display='none'">
-            ${h.caption ? `<div class="historique-image-caption">${h.caption}</div>` : ''}
+          <div class="historique-text">${formatText((h && h.texte) || '')}</div>
+          ${safeImg ? `
+            <img src="${editoEsc(safeImg)}" class="historique-image" loading="lazy" alt="${editoEsc((h && h.caption) || (h && h.titre) || '')}" onerror="this.style.display='none'">
+            ${h.caption ? `<div class="historique-image-caption">${editoEsc(h.caption)}</div>` : ''}
           ` : ''}
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
     function openModalHisto(idx) {
@@ -3865,7 +3868,7 @@ window.scrollToComments = function() {
     }
 
     async function saveToFirebase() {
-      if (!db || !auth.currentUser) { 
+      if (!db || !auth ||!auth.currentUser) { 
         console.warn("Non connecté à Firebase Auth, impossible de sauvegarder.");
         if (isAdmin) console.log("Tentative de sauvegarde locale (mode admin déconnecté)"); 
         return; 
