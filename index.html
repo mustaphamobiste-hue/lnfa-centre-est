@@ -4328,6 +4328,59 @@ document.getElementById('allBrevesList').innerHTML = list.map((b, i) => `
       const calBtn = document.getElementById('nextMatchCalBtn');
       if (calBtn) calBtn.style.display = next.date ? '' : 'none';
       document.getElementById('nextMatchBanner').style.display = 'block';
+            try {
+        const mobPlayed = (data.championnat || [])
+          .filter(m => m && (m.dom === 'MO Béjaïa' || m.ext === 'MO Béjaïa') && hasScore(m))
+          .sort((a, b) => (a.date || '').localeCompare(b.date || '') || (parseInt(a.journee) || 0) - (parseInt(b.journee) || 0));
+        const banner = document.getElementById('nextMatchBanner');
+        let strip = document.getElementById('mobFormStrip');
+        if (banner && mobPlayed.length > 0) {
+          if (!strip) {
+            strip = document.createElement('div');
+            strip.id = 'mobFormStrip';
+            strip.style.cssText = 'margin-top:12px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.1); font-size:11px; color:#cbd5e1;';
+            if (calBtn && calBtn.parentNode) banner.insertBefore(strip, calBtn.parentNode);
+            else banner.appendChild(strip);
+          }
+          let v = 0, n = 0, d = 0, bp = 0, bc = 0;
+          const last5 = [];
+          mobPlayed.forEach(m => {
+            const isDom = m.dom === 'MO Béjaïa';
+            const gf = parseInt(isDom ? m.sd : m.se, 10) || 0;
+            const ga = parseInt(isDom ? m.se : m.sd, 10) || 0;
+            bp += gf; bc += ga;
+            const label = `J${m.journee} : ${m.dom} ${m.sd}-${m.se} ${m.ext}`;
+            if (gf > ga) { v++; last5.push({ r: 'V', bg: '#16a34a', label }); }
+            else if (gf === ga) { n++; last5.push({ r: 'N', bg: '#6b7280', label }); }
+            else { d++; last5.push({ r: 'D', bg: '#dc2626', label }); }
+          });
+          strip.innerHTML = '';
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex; align-items:center; justify-content:center; gap:5px; flex-wrap:wrap;';
+          const lbl = document.createElement('span');
+          lbl.style.cssText = 'font-weight:800; color:#fbbf24;';
+          lbl.textContent = 'Forme :';
+          row.appendChild(lbl);
+          const detail = document.createElement('div');
+          detail.style.cssText = 'font-size:10.5px; color:#fbbf24; margin-top:4px; min-height:14px;';
+          last5.slice(-5).forEach(x => {
+            const b = document.createElement('span');
+            b.textContent = x.r;
+            b.title = x.label;
+            b.style.cssText = `display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:5px; background:${x.bg}; color:#fff; font-weight:900; font-size:10px; cursor:pointer;`;
+            b.onclick = () => { detail.textContent = x.label; };
+            row.appendChild(b);
+          });
+          const sum = document.createElement('span');
+          sum.style.cssText = 'margin-left:6px; font-weight:800; color:#e2e8f0;';
+          sum.textContent = `• ${v}V ${n}N ${d}D (${bp}:${bc})`;
+          row.appendChild(sum);
+          strip.appendChild(row);
+          strip.appendChild(detail);
+        } else if (strip) {
+          strip.remove();
+        }
+      } catch (e) {}
     }
 
     function openArticleModal(id) {
