@@ -2660,8 +2660,8 @@ function closeModal(id) {
         await Promise.all(jobs);
 
         const W = 1080;
-        const headerH = 168;
-        const footerH = 74;
+        const headerH = 186;
+        const footerH = 26;
         let bodyH = 0;
         if (mode === 'classement') {
           bodyH = 54 + classement.length * 56 + 68 + penLines.length * 28;
@@ -2689,7 +2689,7 @@ function closeModal(id) {
         ctx.fillStyle = '#00e676';
         ctx.fillRect(0, 0, W, 6);
 
-        // En-tete
+                // En-tete + mention sous le titre
         ctx.textBaseline = 'middle';
         ctx.font = 'italic 900 44px Montserrat, sans-serif';
         const w1 = ctx.measureText('MOB').width;
@@ -2698,13 +2698,22 @@ function closeModal(id) {
         const startX = (W - (w1 + w2 + crabW + 12)) / 2;
         ctx.textAlign = 'left';
         ctx.fillStyle = '#ffffff';
-        ctx.fillText('MOB', startX, 58);
+        ctx.fillText('MOB', startX, 48);
         ctx.fillStyle = '#00e676';
-        ctx.fillText('ISTES', startX + w1, 58);
-        if (logoMap.__CRAB) ctx.drawImage(logoMap.__CRAB, startX + w1 + w2 + 12, 35, 48, 40);
+        ctx.fillText('ISTES', startX + w1, 48);
+        if (logoMap.__CRAB) ctx.drawImage(logoMap.__CRAB, startX + w1 + w2 + 12, 26, 48, 40);
+
+        const mention = 'Site indépendant de supporters';
+        ctx.font = '600 18px Montserrat, sans-serif';
+        const mw = ctx.measureText(mention).width;
+        const miniW = logoMap.__CRAB ? 22 : 0;
+        const mx = (W - (mw + (miniW ? miniW + 7 : 0))) / 2;
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.72)';
+        ctx.fillText(mention, mx, 84);
+        if (logoMap.__CRAB) ctx.drawImage(logoMap.__CRAB, mx + mw + 7, 74, 22, 18);
 
         // Sous-titre dore
-        rrect(ctx, 110, 96, W - 220, 44, 22);
+        rrect(ctx, 110, 110, W - 220, 44, 22);
         ctx.fillStyle = 'rgba(245, 158, 11, 0.14)';
         ctx.fill();
         ctx.lineWidth = 1.5;
@@ -2713,7 +2722,7 @@ function closeModal(id) {
         ctx.fillStyle = '#fbbf24';
         ctx.font = '800 21px Montserrat, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(titleSub, W / 2, 119);
+        ctx.fillText(titleSub, W / 2, 133);
 
         let y = headerH;
 
@@ -2890,24 +2899,20 @@ function closeModal(id) {
           });
         }
 
-        // Mention discrete en bas de l'image
-        const fy = H - 32;
-        ctx.strokeStyle = 'rgba(0, 230, 118, 0.25)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(80, H - 62);
-        ctx.lineTo(W - 80, H - 62);
-        ctx.stroke();
-
-        const mention = 'Site indépendant de supporters';
-        ctx.font = '600 19px Montserrat, sans-serif';
-        const mw = ctx.measureText(mention).width;
-        const miniW = logoMap.__CRAB ? 24 : 0;
-        const mx = (W - (mw + (miniW ? miniW + 8 : 0))) / 2;
-        ctx.textAlign = 'left';
-        ctx.fillStyle = 'rgba(226, 232, 240, 0.62)';
-        ctx.fillText(mention, mx, fy);
-        if (logoMap.__CRAB) ctx.drawImage(logoMap.__CRAB, mx + mw + 8, fy - 11, 24, 20);
+                // Filigrane diagonal discret au centre de l'affiche
+        ctx.save();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.048)';
+        ctx.font = '900 36px Montserrat, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        [0.42, 0.72].forEach(ry => {
+          ctx.save();
+          ctx.translate(W / 2, H * ry);
+          ctx.rotate(-0.28);
+          ctx.fillText('MOBISTES • SITE INDÉPENDANT DE SUPPORTERS', 0, 0);
+          ctx.restore();
+        });
+        ctx.restore();
 
         const dataUrl = canvas.toDataURL('image/png');
         const triggerDl = () => {
