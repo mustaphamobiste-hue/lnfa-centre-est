@@ -2533,13 +2533,20 @@ function closeModal(id) {
       const unplayed = data.championnat.filter(m => !hasScore(m)).map(m => parseInt(m.journee)).filter(Boolean);
       const nextP = unplayed.length > 0 ? Math.min(...unplayed) : lastP;
 
-            const prevP = selP && selP.options.length ? selP.value : '';
-      const prevR = selR && selR.options.length ? selR.value : '';
-      const prevC = selC && selC.options.length ? selC.value : '';
+                  const lastJ = journees[journees.length - 1];
+      [selP, selR, selC].forEach(s => {
+        if (s && !s.dataset.bound) {
+          s.dataset.bound = '1';
+          s.addEventListener('change', () => { s.dataset.userPicked = '1'; });
+        }
+      });
+      const prevP = (selP && selP.dataset.userPicked) ? selP.value : '';
+      const prevR = (selR && selR.dataset.userPicked) ? selR.value : '';
+      const prevC = (selC && selC.dataset.userPicked) ? selC.value : '';
 
       if (selP) {
         selP.innerHTML = opts;
-        selP.value = (prevP && journees.includes(parseInt(prevP))) ? prevP : String(nextP);
+        selP.value = (prevP && journees.includes(parseInt(prevP))) ? prevP : String(lastJ);
       }
       if (selR) {
         selR.innerHTML = opts;
@@ -2550,9 +2557,436 @@ function closeModal(id) {
         selC.value = (prevC && (prevC === 'all' || journees.includes(parseInt(prevC)))) ? prevC : 'all';
       }
     }
+    async function exportRencontreImage() {
+      const btn = document.getElementById('btnExportRencontreImg');
+      const oldTxt = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Création de l\'image...'; }
 
-    function renderRencontresView() {
+      try {
+        const mode = currentRencontreView || 'programme';
+        const GREEN_CRAB = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100"><g fill="none" stroke="#0f9d47" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M34 62 L14 56 L8 68"/><path d="M32 70 L12 77 L10 91"/><path d="M38 78 L24 90 L24 98"/><path d="M86 62 L106 56 L112 68"/><path d="M88 70 L108 77 L110 91"/><path d="M82 78 L96 90 L96 98"/><path d="M38 52 C26 48 20 40 22 30" stroke-width="7"/><path d="M82 52 C94 48 100 40 98 30" stroke-width="7"/></g><path d="M14 32 C1 28 -1 11 11 4 C18 0 27 2 31 9 L22 16 L33 21 C31 29 23 35 14 32 Z" fill="#14b350" stroke="#0f9d47" stroke-width="2" stroke-linejoin="round"/><path d="M106 32 C119 28 121 11 109 4 C102 0 93 2 89 9 L98 16 L87 21 C89 29 97 35 106 32 Z" fill="#14b350" stroke="#0f9d47" stroke-width="2" stroke-linejoin="round"/><ellipse cx="60" cy="62" rx="34" ry="24" fill="#19b653" stroke="#0f9d47" stroke-width="2"/><ellipse cx="51" cy="53" rx="17" ry="8" fill="#5be08a" opacity=".55"/><g stroke="#0f9d47" stroke-width="4" stroke-linecap="round"><path d="M50 43 L48 33"/><path d="M70 43 L72 33"/></g><circle cx="48" cy="29" r="6.5" fill="#fff"/><circle cx="72" cy="29" r="6.5" fill="#fff"/><circle cx="48" cy="30" r="3" fill="#10281a"/><circle cx="72" cy="30" r="3" fill="#10281a"/><path d="M53 70 Q60 76 67 70" fill="none" stroke="#0a6b30" stroke-width="2.6" stroke-linecap="round"/></svg>');
+
+        const loadImg = (url, retry) => new Promise((resolve) => {
+          if (!url) return resolve(null);
+          const img = new Image();
+          if (/^https?:/i.test(url)) img.crossOrigin = 'anonymous';
+          const t = setTimeout(() => resolve(null), 3500);
+          img.onload = () => { clearTimeout(t); resolve(img); };
+          img.onerror = () => {
+            clearTimeout(t);
+            if (!retry && /^https?:/i.test(url)) {
+              loadImg(url + (url.indexOf('?') < 0 ? '?_c=1' : '&_c=1'), true).then(resolve);
+            } else resolve(null);
+          };
+          img.src = url;
+        });
+
+        const rrect = (ctx, x, y, w, h, r) => {
+          ctx.beginPath();
+          ctx.moveTo(x + r, y);
+          ctx.lineTo(x + w - r, y);
+          ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+          ctx.lineTo(x + w, y + h - r);
+          ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+          ctx.lineTo(x + r, y + h);
+          ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+          ctx.lineTo(x, y + r);
+          ctx.quadraticCurveTo(x, y, x + r, y);
+          ctx.closePath();
+        };
+
+        const fitText = (ctx, txt, maxW) => {
+          let t = String(txt || '');
+          while (ctx.measureText(t).width > maxW && t.length > 3) t = t.slice(0, -2) + '…';
+          return t;
+        };
+
+        const teamInitials = (eq) => String(eq || '').split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 3).toUpperCase();
+
+        const drawLogo = (ctx, logoMap, eq, cx, cy, size) => {
+          const im = logoMap[eq];
+          if (im) {
+            ctx.drawImage(im, cx - size / 2, cy - size / 2, size, size);
+          } else {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, size / 2, 0, Math.PI * 2);
+            ctx.fillStyle = eq === 'MO Béjaïa' ? '#006837' : '#18241c';
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = eq === 'MO Béjaïa' ? '#00e676' : 'rgba(255,255,255,0.25)';
+            ctx.stroke();
+            ctx.fillStyle = '#fff';
+            ctx.font = `900 ${Math.round(size * 0.34)}px Montserrat, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(teamInitials(eq), cx, cy + 1);
+            ctx.restore();
+          }
+        };
+
+        let titleSub = '', fileName = 'mobistes.png', matches = [], classement = [], penLines = [];
+        const teams = new Set();
+
+        if (mode === 'classement') {
+          const jMax = (document.getElementById('selectJourneeClas') || {}).value || 'all';
+          classement = classementFAF(jMax);
+          titleSub = 'CLASSEMENT • LIGUE 2 CENTRE-EST' + (jMax === 'all' ? ' (GÉNÉRAL)' : ' (APRÈS J' + jMax + ')');
+          fileName = 'mobistes-classement' + (jMax === 'all' ? '' : '-J' + jMax) + '.png';
+          classement.forEach(c => teams.add(c.equipe));
+          const lp = Array.isArray(data.penalites) ? data.penalites : Object.values(data.penalites || {});
+          lp.forEach(p => { if (p && p.equipe) penLines.push(`⚠️ ${p.equipe} : −${p.points} pt(s)${p.motif ? ' (' + p.motif + ')' : ''}`); });
+        } else if (mode === 'coupe') {
+          matches = (data.coupe || []).filter(m => m.dom === 'MO Béjaïa' || m.ext === 'MO Béjaïa');
+          titleSub = "MO BÉJAÏA • COUPE D'ALGÉRIE";
+          fileName = 'mobistes-coupe-algerie.png';
+          matches.forEach(m => { teams.add(m.dom); teams.add(m.ext); });
+        } else {
+          const isRes = (mode === 'resultats');
+          const sel = document.getElementById(isRes ? 'selectJourneeRes' : 'selectJourneeProg');
+          const j = sel ? sel.value : '1';
+          matches = (data.championnat || []).filter(m => String(m.journee) === String(j)).sort((a,b) => (a.date||'').localeCompare(b.date||''));
+          titleSub = (isRes ? 'RÉSULTATS' : 'PROGRAMME') + ' • LIGUE 2 CENTRE-EST • JOURNÉE ' + j;
+          fileName = 'mobistes-' + (isRes ? 'resultats' : 'programme') + '-J' + j + '.png';
+          matches.forEach(m => { teams.add(m.dom); teams.add(m.ext); });
+        }
+
+        const logoMap = {};
+        const jobs = [loadImg(GREEN_CRAB, false).then(im => { logoMap.__CRAB = im; })];
+        teams.forEach(eq => {
+          const url = LOGOS[eq] || (eq === 'MO Béjaïa' ? CREST_URL : '');
+          jobs.push(loadImg(url, false).then(im => { logoMap[eq] = im; }));
+        });
+        await Promise.all(jobs);
+
+        const W = 1080;
+        const headerH = 168;
+        const footerH = 74;
+        let bodyH = 0;
+        if (mode === 'classement') {
+          bodyH = 54 + classement.length * 56 + 68 + penLines.length * 28;
+        } else {
+          bodyH = Math.max(1, matches.length) * 134 + 16;
+        }
+        const H = headerH + bodyH + footerH;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext('2d');
+
+        // Fond Mobistes
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+        bgGrad.addColorStop(0, '#070a08');
+        bgGrad.addColorStop(0.5, '#0d1510');
+        bgGrad.addColorStop(1, '#070a08');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = 'rgba(0, 143, 76, 0.035)';
+        for (let sx = 0; sx < W; sx += 60) ctx.fillRect(sx, 0, 30, H);
+
+        // Barre verte en haut
+        ctx.fillStyle = '#00e676';
+        ctx.fillRect(0, 0, W, 6);
+
+        // En-tete
+        ctx.textBaseline = 'middle';
+        ctx.font = 'italic 900 44px Montserrat, sans-serif';
+        const w1 = ctx.measureText('MOB').width;
+        const w2 = ctx.measureText('ISTES').width;
+        const crabW = logoMap.__CRAB ? 52 : 0;
+        const startX = (W - (w1 + w2 + crabW + 12)) / 2;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText('MOB', startX, 58);
+        ctx.fillStyle = '#00e676';
+        ctx.fillText('ISTES', startX + w1, 58);
+        if (logoMap.__CRAB) ctx.drawImage(logoMap.__CRAB, startX + w1 + w2 + 12, 35, 48, 40);
+
+        // Sous-titre dore
+        rrect(ctx, 110, 96, W - 220, 44, 22);
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.14)';
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.65)';
+        ctx.stroke();
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = '800 21px Montserrat, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(titleSub, W / 2, 119);
+
+        let y = headerH;
+
+        if (mode === 'classement') {
+          const cols = { pos: 72, eq: 146, j: 530, g: 590, n: 650, p: 710, bp: 775, bc: 840, diff: 915, pts: 1002 };
+          rrect(ctx, 36, y, W - 72, 46, 8);
+          ctx.fillStyle = '#0a0f0c';
+          ctx.fill();
+          ctx.fillStyle = '#fbbf24';
+          ctx.font = '900 19px Montserrat, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('Pos', cols.pos, y + 24);
+          ctx.textAlign = 'left';
+          ctx.fillText('Équipe', cols.eq - 36, y + 24);
+          ctx.textAlign = 'center';
+          ['j','g','n','p','bp','bc','diff','pts'].forEach((k, idx) => {
+            ctx.fillText(['J','G','N','P','BP','BC','Diff','Pts'][idx], cols[k], y + 24);
+          });
+          y += 54;
+
+          classement.forEach((c, idx) => {
+            const pos = idx + 1;
+            const isMob = c.equipe === 'MO Béjaïa';
+            rrect(ctx, 36, y, W - 72, 50, 8);
+            if (pos === 1) ctx.fillStyle = 'rgba(0, 230, 118, 0.20)';
+            else if (pos <= 3) ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
+            else if (pos >= 14) ctx.fillStyle = 'rgba(239, 68, 68, 0.16)';
+            else ctx.fillStyle = idx % 2 === 0 ? '#101612' : '#131b15';
+            ctx.fill();
+
+            if (pos === 1 || pos <= 3 || pos >= 14) {
+              ctx.fillStyle = pos === 1 ? '#00e676' : (pos <= 3 ? '#38bdf8' : '#ef4444');
+              ctx.fillRect(36, y + 4, 7, 42);
+            }
+
+            ctx.textAlign = 'center';
+            ctx.font = '900 20px Montserrat, sans-serif';
+            ctx.fillStyle = isMob ? '#fbbf24' : '#ffffff';
+            ctx.fillText(pos === 1 ? '🥇' : (pos === 2 ? '🥈' : (pos === 3 ? '🥉' : String(pos))), cols.pos, y + 26);
+
+            drawLogo(ctx, logoMap, c.equipe, cols.eq - 20, y + 25, 30);
+            ctx.textAlign = 'left';
+            ctx.font = (isMob ? '900' : '700') + ' 20px Montserrat, sans-serif';
+            ctx.fillStyle = isMob ? '#fbbf24' : '#ffffff';
+            ctx.fillText(fitText(ctx, c.equipe, 340), cols.eq + 6, y + 26);
+
+            ctx.textAlign = 'center';
+            ctx.font = '700 19px Montserrat, sans-serif';
+            ctx.fillStyle = isMob ? '#fbbf24' : '#cbd5e1';
+            ctx.fillText(String(c.j), cols.j, y + 26);
+            ctx.fillText(String(c.g), cols.g, y + 26);
+            ctx.fillText(String(c.n), cols.n, y + 26);
+            ctx.fillText(String(c.p), cols.p, y + 26);
+            ctx.fillText(String(c.bp), cols.bp, y + 26);
+            ctx.fillText(String(c.bc), cols.bc, y + 26);
+            ctx.fillText(c.diff > 0 ? '+' + c.diff : String(c.diff), cols.diff, y + 26);
+            ctx.font = '900 22px Montserrat, sans-serif';
+            ctx.fillStyle = isMob ? '#fbbf24' : '#00e676';
+            ctx.fillText(String(c.pts), cols.pts, y + 26);
+            y += 56;
+          });
+
+          y += 16;
+          ctx.textAlign = 'center';
+          ctx.font = '700 18px Montserrat, sans-serif';
+          ctx.fillStyle = '#cbd5e1';
+          ctx.fillText('🟢 Montée      🔵 Play-off      🔴 Relégation', W / 2, y + 10);
+          y += 38;
+          penLines.forEach(line => {
+            ctx.fillStyle = '#fca5a5';
+            ctx.font = '700 17px Montserrat, sans-serif';
+            ctx.fillText(fitText(ctx, line, W - 80), W / 2, y + 8);
+            y += 28;
+          });
+        } else if (matches.length === 0) {
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#8b9b90';
+          ctx.font = '700 24px Montserrat, sans-serif';
+          ctx.fillText('Aucun match disponible.', W / 2, y + 70);
+        } else {
+          matches.forEach(m => {
+            const isMob = (m.dom === 'MO Béjaïa' || m.ext === 'MO Béjaïa');
+            const played = hasScore(m);
+            let cardBg = '#101612', barColor = null;
+            if (isMob) {
+              barColor = '#f59e0b';
+              cardBg = 'rgba(245, 158, 11, 0.10)';
+              if (played) {
+                const a = Number(m.dom === 'MO Béjaïa' ? m.sd : m.se);
+                const b = Number(m.dom === 'MO Béjaïa' ? m.se : m.sd);
+                if (a > b || (mode === 'coupe' && a === b && /qualifi|tab|penalt|pénalt/i.test(m.obs || ''))) {
+                  barColor = '#16a34a'; cardBg = 'rgba(22, 163, 74, 0.16)';
+                } else if (a < b) {
+                  barColor = '#dc2626'; cardBg = 'rgba(220, 38, 38, 0.16)';
+                } else {
+                  barColor = '#9ca3af'; cardBg = 'rgba(156, 163, 175, 0.12)';
+                }
+              }
+            }
+
+            rrect(ctx, 40, y, W - 80, 120, 12);
+            ctx.fillStyle = cardBg;
+            ctx.fill();
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = isMob ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.08)';
+            ctx.stroke();
+            if (barColor) {
+              ctx.fillStyle = barColor;
+              ctx.fillRect(40, y + 8, 7, 104);
+            }
+
+            // Ligne haut : Journee + Date + Heure + Obs
+            const jTxt = mode === 'coupe' ? ('🏆 ' + (m.journee || 'Tour')) : ('J' + (m.journee || ''));
+            ctx.textAlign = 'left';
+            ctx.font = '900 19px Montserrat, sans-serif';
+            ctx.fillStyle = '#fbbf24';
+            ctx.fillText(jTxt, 66, y + 25);
+            const jW = ctx.measureText(jTxt).width;
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '800 19px Montserrat, sans-serif';
+            const dTxt = '  •  ' + (formatDate(m.date) || 'Date à confirmer');
+            ctx.fillText(dTxt, 66 + jW, y + 25);
+            if (!played) {
+              const dW = ctx.measureText(dTxt).width;
+              ctx.fillStyle = '#00e676';
+              ctx.fillText('  •  🕒 ' + (m.heure || '15:00'), 66 + jW + dW, y + 25);
+            }
+            if (m.obs) {
+              ctx.textAlign = 'right';
+              ctx.fillStyle = '#f87171';
+              ctx.font = 'italic 700 17px Montserrat, sans-serif';
+              ctx.fillText(fitText(ctx, m.obs, 260), W - 64, y + 25);
+            }
+
+            // Ligne milieu : Domicile | Score ou VS | Exterieur
+            const midY = y + 66;
+            if (played) {
+              rrect(ctx, W / 2 - 52, midY - 21, 104, 42, 10);
+              ctx.fillStyle = '#008f4c';
+              ctx.fill();
+              ctx.lineWidth = 1.5;
+              ctx.strokeStyle = '#00e676';
+              ctx.stroke();
+              ctx.textAlign = 'center';
+              ctx.fillStyle = '#ffffff';
+              ctx.font = '900 24px Montserrat, sans-serif';
+              ctx.fillText(`${m.sd} - ${m.se}`, W / 2, midY + 1);
+            } else {
+              ctx.textAlign = 'center';
+              ctx.fillStyle = '#f59e0b';
+              ctx.font = '900 22px Montserrat, sans-serif';
+              ctx.fillText('VS', W / 2, midY + 1);
+            }
+
+            drawLogo(ctx, logoMap, m.dom, W / 2 - 86, midY, 38);
+            ctx.textAlign = 'right';
+            ctx.font = (m.dom === 'MO Béjaïa' ? '900' : '800') + ' 23px Montserrat, sans-serif';
+            ctx.fillStyle = m.dom === 'MO Béjaïa' ? '#fbbf24' : '#ffffff';
+            ctx.fillText(fitText(ctx, m.dom, 355), W / 2 - 116, midY + 1);
+
+            drawLogo(ctx, logoMap, m.ext, W / 2 + 86, midY, 38);
+            ctx.textAlign = 'left';
+            ctx.font = (m.ext === 'MO Béjaïa' ? '900' : '800') + ' 23px Montserrat, sans-serif';
+            ctx.fillStyle = m.ext === 'MO Béjaïa' ? '#fbbf24' : '#ffffff';
+            ctx.fillText(fitText(ctx, m.ext, 355), W / 2 + 116, midY + 1);
+
+            // Ligne bas : Stade
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = '700 17px Montserrat, sans-serif';
+            ctx.fillText(fitText(ctx, '🏟️ ' + (m.stade || 'Stade à confirmer'), W - 120), W / 2, y + 102);
+
+            y += 134;
+          });
+        }
+
+        // Mention discrete en bas de l'image
+        const fy = H - 32;
+        ctx.strokeStyle = 'rgba(0, 230, 118, 0.25)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(80, H - 62);
+        ctx.lineTo(W - 80, H - 62);
+        ctx.stroke();
+
+        const mention = 'Site indépendant de supporters';
+        ctx.font = '600 19px Montserrat, sans-serif';
+        const mw = ctx.measureText(mention).width;
+        const miniW = logoMap.__CRAB ? 24 : 0;
+        const mx = (W - (mw + (miniW ? miniW + 8 : 0))) / 2;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.62)';
+        ctx.fillText(mention, mx, fy);
+        if (logoMap.__CRAB) ctx.drawImage(logoMap.__CRAB, mx + mw + 8, fy - 11, 24, 20);
+
+        const dataUrl = canvas.toDataURL('image/png');
+        const triggerDl = () => {
+          const a = document.createElement('a');
+          a.href = dataUrl;
+          a.download = fileName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        };
+        triggerDl();
+
+        // Apercu + boutons Partager / Enregistrer (pratique sur mobile)
+        const box = document.getElementById('imgZoomBody');
+        if (box) {
+          box.innerHTML = '';
+          const pImg = document.createElement('img');
+          pImg.src = dataUrl;
+          pImg.style.cssText = 'width:100%; border-radius:8px; border:1px solid rgba(0,230,118,0.3);';
+          box.appendChild(pImg);
+
+          const actions = document.createElement('div');
+          actions.style.cssText = 'display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:12px;';
+
+          const dlBtn = document.createElement('button');
+          dlBtn.textContent = '💾 Enregistrer l\'image';
+          dlBtn.onclick = triggerDl;
+          actions.appendChild(dlBtn);
+
+          if (navigator.share) {
+            const shBtn = document.createElement('button');
+            shBtn.textContent = '📤 Partager l\'image';
+            shBtn.style.background = '#2563eb';
+            shBtn.onclick = () => {
+              canvas.toBlob(async (blob) => {
+                if (!blob) return;
+                try {
+                  const file = new File([blob], fileName, { type: 'image/png' });
+                  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({ files: [file], title: 'Mobistes' });
+                  } else triggerDl();
+                } catch (e) {}
+              }, 'image/png');
+            };
+            actions.appendChild(shBtn);
+          }
+          box.appendChild(actions);
+
+          const hint = document.createElement('p');
+          hint.style.cssText = 'font-size:11px; color:#9ca3af; text-align:center; margin-top:8px;';
+          hint.textContent = 'Si le téléchargement ne démarre pas, appuie longuement sur l\'image puis « Enregistrer l\'image ».';
+          box.appendChild(hint);
+
+          openModal('modalImgZoom');
+        }
+      } catch (err) {
+        console.error('Export image:', err);
+        alert('Impossible de créer l\'image : ' + err.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = oldTxt || '📸 Télécharger en image'; }
+      }
+    }
+        function renderRencontresView() {
       initJourneesSelectors();
+      if (!document.getElementById('btnExportRencontreImg')) {
+        const nav = document.querySelector('#tab-rencontres .rencontres-nav');
+        if (nav) {
+          const wrap = document.createElement('div');
+          wrap.style.cssText = 'text-align:center; margin-bottom:12px;';
+          const btn = document.createElement('button');
+          btn.id = 'btnExportRencontreImg';
+          btn.type = 'button';
+          btn.className = 'cal-btn';
+          btn.textContent = '📸 Télécharger en image';
+          btn.onclick = () => exportRencontreImage();
+          wrap.appendChild(btn);
+          nav.after(wrap);
+        }
+      }
       switchRencontreNav(currentRencontreView);
     }
 
