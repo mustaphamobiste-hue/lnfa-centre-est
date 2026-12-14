@@ -850,6 +850,19 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
     #view-programme .row-mob-match.res-w, #view-resultats .row-mob-match.res-w { border-left-color: #16a34a; background: rgba(22,163,74,0.14); }
     #view-programme .row-mob-match.res-d, #view-resultats .row-mob-match.res-d { border-left-color: #9ca3af; background: rgba(156,163,175,0.10); }
     #view-programme .row-mob-match.res-l, #view-resultats .row-mob-match.res-l { border-left-color: #dc2626; background: rgba(220,38,38,0.14); }
+        /* Tableaux Stats (Buteurs, Cartons, Temps de jeu) 100% visibles sur mobile */
+    #stats-buteurs table, #stats-cartons table, #stats-temps table { min-width: 100% !important; width: 100%; }
+    #stats-buteurs th, #stats-buteurs td,
+    #stats-cartons th, #stats-cartons td,
+    #stats-temps th, #stats-temps td { white-space: normal !important; padding: 7px 5px !important; font-size: 11px !important; }
+    #stats-buteurs th:first-child, #stats-buteurs td:first-child { width: 32px; text-align: center; }
+    #stats-buteurs th:nth-child(3), #stats-buteurs td:nth-child(3) { width: 46px; text-align: center; font-weight: 900; color: var(--mob-gold); }
+    #stats-cartons th:nth-child(2), #stats-cartons td:nth-child(2),
+    #stats-cartons th:nth-child(3), #stats-cartons td:nth-child(3) { width: 58px; text-align: center; font-weight: 800; }
+    #stats-temps th:nth-child(2), #stats-temps td:nth-child(2) { width: 62px; text-align: center; }
+    #stats-temps th:nth-child(3), #stats-temps td:nth-child(3) { width: 76px; text-align: center; }
+    #stats-temps td:nth-child(3) { white-space: nowrap !important; }
+    #mStatsChangementsList > div, #mStatsButeursList > div, #mStatsCartonsList > div { flex-wrap: wrap; }
   }
   
 </style>
