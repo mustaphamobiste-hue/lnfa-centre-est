@@ -2698,44 +2698,54 @@ function closeModal(id) {
         ctx.fillStyle = 'rgba(0, 143, 76, 0.035)';
         for (let sx = 0; sx < W; sx += 60) ctx.fillRect(sx, 0, 30, H);
 
-        // Barre verte en haut
-        ctx.fillStyle = '#00e676';
-        ctx.fillRect(0, 0, W, 6);
+                // Barre verte en haut + halo emeraude
+        const barGrad = ctx.createLinearGradient(0, 0, W, 0);
+        barGrad.addColorStop(0, '#008f4c');
+        barGrad.addColorStop(0.5, '#00e676');
+        barGrad.addColorStop(1, '#008f4c');
+        ctx.fillStyle = barGrad;
+        ctx.fillRect(0, 0, W, 8);
 
-                // En-tete + mention sous le titre
+        const glow = ctx.createRadialGradient(W / 2, 65, 20, W / 2, 65, 420);
+        glow.addColorStop(0, 'rgba(0, 230, 118, 0.22)');
+        glow.addColorStop(1, 'rgba(0, 230, 118, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, W, 210);
+
+        // En-tete + mention meme police bien visible
         ctx.textBaseline = 'middle';
-        ctx.font = 'italic 900 44px Montserrat, sans-serif';
+        ctx.font = 'italic 900 46px Montserrat, sans-serif';
         const w1 = ctx.measureText('MOB').width;
         const w2 = ctx.measureText('ISTES').width;
-        const crabW = logoMap.__CRAB ? 52 : 0;
+        const crabW = logoMap.__CRAB ? 54 : 0;
         const startX = (W - (w1 + w2 + crabW + 12)) / 2;
         ctx.textAlign = 'left';
         ctx.fillStyle = '#ffffff';
         ctx.fillText('MOB', startX, 48);
         ctx.fillStyle = '#00e676';
         ctx.fillText('ISTES', startX + w1, 48);
-        if (logoMap.__CRAB) ctx.drawImage(logoMap.__CRAB, startX + w1 + w2 + 12, 26, 48, 40);
+        if (logoMap.__CRAB) ctx.drawImage(logoMap.__CRAB, startX + w1 + w2 + 12, 25, 50, 42);
 
         const mention = 'Site indépendant de supporters';
-        ctx.font = '600 18px Montserrat, sans-serif';
+        ctx.font = '800 19px Montserrat, sans-serif';
         const mw = ctx.measureText(mention).width;
-        const miniW = logoMap.__CRAB ? 22 : 0;
+        const miniW = logoMap.__CRAB ? 23 : 0;
         const mx = (W - (mw + (miniW ? miniW + 7 : 0))) / 2;
-        ctx.fillStyle = 'rgba(226, 232, 240, 0.72)';
-        ctx.fillText(mention, mx, 84);
-        if (logoMap.__CRAB) ctx.drawImage(logoMap.__CRAB, mx + mw + 7, 74, 22, 18);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillText(mention, mx, 85);
+        if (logoMap.__CRAB) ctx.drawImage(logoMap.__CRAB, mx + mw + 7, 75, 23, 19);
 
-        // Sous-titre dore
-        rrect(ctx, 110, 110, W - 220, 44, 22);
-        ctx.fillStyle = 'rgba(245, 158, 11, 0.14)';
+        // Sous-titre dore lumineux
+        rrect(ctx, 90, 110, W - 180, 46, 23);
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.18)';
         ctx.fill();
-        ctx.lineWidth = 1.5;
-        ctx.strokeStyle = 'rgba(245, 158, 11, 0.65)';
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#f59e0b';
         ctx.stroke();
         ctx.fillStyle = '#fbbf24';
-        ctx.font = '800 21px Montserrat, sans-serif';
+        ctx.font = '900 22px Montserrat, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(titleSub, W / 2, 133);
+        ctx.fillText(titleSub, W / 2, 134);
 
         let y = headerH;
 
@@ -2847,66 +2857,99 @@ function closeModal(id) {
               ctx.fillRect(40, y + 8, 7, 104);
             }
 
-            // Ligne haut : Journee + Date + Heure + Obs
+                        // Ligne haut CENTREE : J12 (vert) + Date (+ Heure)
             const jTxt = mode === 'coupe' ? ('🏆 ' + (m.journee || 'Tour')) : ('J' + (m.journee || ''));
-            ctx.textAlign = 'left';
-            ctx.font = '900 19px Montserrat, sans-serif';
-            ctx.fillStyle = '#fbbf24';
-            ctx.fillText(jTxt, 66, y + 25);
-            const jW = ctx.measureText(jTxt).width;
-            ctx.fillStyle = '#ffffff';
-            ctx.font = '800 19px Montserrat, sans-serif';
             const dTxt = '  •  ' + (formatDate(m.date) || 'Date à confirmer');
-            ctx.fillText(dTxt, 66 + jW, y + 25);
-            if (!played) {
-              const dW = ctx.measureText(dTxt).width;
+            const hTxt = !played ? ('  •  🕒 ' + (m.heure || '15:00')) : '';
+            ctx.font = '900 20px Montserrat, sans-serif';
+            const jW = ctx.measureText(jTxt).width;
+            ctx.font = '800 20px Montserrat, sans-serif';
+            const dW = ctx.measureText(dTxt).width;
+            const hW = hTxt ? ctx.measureText(hTxt).width : 0;
+            let tx = (W - (jW + dW + hW)) / 2;
+            ctx.textAlign = 'left';
+            ctx.font = '900 20px Montserrat, sans-serif';
+            ctx.fillStyle = '#00e676';
+            ctx.fillText(jTxt, tx, y + 24);
+            tx += jW;
+            ctx.font = '800 20px Montserrat, sans-serif';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(dTxt, tx, y + 24);
+            if (hTxt) {
               ctx.fillStyle = '#00e676';
-              ctx.fillText('  •  🕒 ' + (m.heure || '15:00'), 66 + jW + dW, y + 25);
-            }
-            if (m.obs) {
-              ctx.textAlign = 'right';
-              ctx.fillStyle = '#f87171';
-              ctx.font = 'italic 700 17px Montserrat, sans-serif';
-              ctx.fillText(fitText(ctx, m.obs, 260), W - 64, y + 25);
+              ctx.fillText(hTxt, tx + dW, y + 24);
             }
 
             // Ligne milieu : Domicile | Score ou VS | Exterieur
-            const midY = y + 66;
+            const midY = y + 64;
             if (played) {
-              rrect(ctx, W / 2 - 52, midY - 21, 104, 42, 10);
-              ctx.fillStyle = '#008f4c';
+              const sGrad = ctx.createLinearGradient(0, midY - 22, 0, midY + 22);
+              sGrad.addColorStop(0, '#00b35f');
+              sGrad.addColorStop(1, '#006837');
+              rrect(ctx, W / 2 - 56, midY - 22, 112, 44, 12);
+              ctx.fillStyle = sGrad;
               ctx.fill();
-              ctx.lineWidth = 1.5;
+              ctx.lineWidth = 2;
               ctx.strokeStyle = '#00e676';
               ctx.stroke();
               ctx.textAlign = 'center';
               ctx.fillStyle = '#ffffff';
-              ctx.font = '900 24px Montserrat, sans-serif';
+              ctx.font = '900 25px Montserrat, sans-serif';
               ctx.fillText(`${m.sd} - ${m.se}`, W / 2, midY + 1);
             } else {
+              rrect(ctx, W / 2 - 34, midY - 19, 68, 38, 19);
+              ctx.fillStyle = '#18241c';
+              ctx.fill();
+              ctx.lineWidth = 2;
+              ctx.strokeStyle = '#f59e0b';
+              ctx.stroke();
               ctx.textAlign = 'center';
-              ctx.fillStyle = '#f59e0b';
-              ctx.font = '900 22px Montserrat, sans-serif';
+              ctx.fillStyle = '#fbbf24';
+              ctx.font = '900 20px Montserrat, sans-serif';
               ctx.fillText('VS', W / 2, midY + 1);
             }
 
-            drawLogo(ctx, logoMap, m.dom, W / 2 - 86, midY, 38);
+            [W / 2 - 90, W / 2 + 90].forEach(lx => {
+              ctx.beginPath();
+              ctx.arc(lx, midY, 23, 0, Math.PI * 2);
+              ctx.fillStyle = 'rgba(255,255,255,0.06)';
+              ctx.fill();
+              ctx.lineWidth = 1;
+              ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+              ctx.stroke();
+            });
+
+            drawLogo(ctx, logoMap, m.dom, W / 2 - 90, midY, 38);
             ctx.textAlign = 'right';
-            ctx.font = (m.dom === 'MO Béjaïa' ? '900' : '800') + ' 23px Montserrat, sans-serif';
+            ctx.font = '900 23px Montserrat, sans-serif';
             ctx.fillStyle = m.dom === 'MO Béjaïa' ? '#fbbf24' : '#ffffff';
-            ctx.fillText(fitText(ctx, m.dom, 355), W / 2 - 116, midY + 1);
+            ctx.fillText(fitText(ctx, m.dom, 345), W / 2 - 122, midY + 1);
 
-            drawLogo(ctx, logoMap, m.ext, W / 2 + 86, midY, 38);
+            drawLogo(ctx, logoMap, m.ext, W / 2 + 90, midY, 38);
             ctx.textAlign = 'left';
-            ctx.font = (m.ext === 'MO Béjaïa' ? '900' : '800') + ' 23px Montserrat, sans-serif';
+            ctx.font = '900 23px Montserrat, sans-serif';
             ctx.fillStyle = m.ext === 'MO Béjaïa' ? '#fbbf24' : '#ffffff';
-            ctx.fillText(fitText(ctx, m.ext, 355), W / 2 + 116, midY + 1);
+            ctx.fillText(fitText(ctx, m.ext, 345), W / 2 + 122, midY + 1);
 
-            // Ligne bas : Stade
-            ctx.textAlign = 'center';
-            ctx.fillStyle = '#cbd5e1';
-            ctx.font = '700 17px Montserrat, sans-serif';
-            ctx.fillText(fitText(ctx, '🏟️ ' + (m.stade || 'Stade à confirmer'), W - 120), W / 2, y + 102);
+            // Ligne bas CENTREE : Stade (meme police bien visible) + Observation apres le stade
+            const stTxt = '🏟️ ' + (m.stade || 'Stade à confirmer');
+            const obsTxt = m.obs ? ('  •  ' + m.obs) : '';
+            ctx.font = '800 18.5px Montserrat, sans-serif';
+            let stFinal = stTxt;
+            const maxBotW = W - 110;
+            if (ctx.measureText(stFinal + obsTxt).width > maxBotW) {
+              stFinal = fitText(ctx, stFinal, maxBotW - Math.min(260, ctx.measureText(obsTxt).width));
+            }
+            const stW = ctx.measureText(stFinal).width;
+            const obsW = obsTxt ? ctx.measureText(obsTxt).width : 0;
+            const bx = (W - (stW + obsW)) / 2;
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#f1f5f9';
+            ctx.fillText(stFinal, bx, y + 102);
+            if (obsTxt) {
+              ctx.fillStyle = '#f87171';
+              ctx.fillText(obsTxt, bx + stW, y + 102);
+            }
 
             y += 134;
           });
@@ -4553,6 +4596,20 @@ window.scrollToComments = function() {
       }
     });
     try { initInstall(); } catch (e) { console.warn('Installation:', e); }
+        (() => {
+      const topBtn = document.createElement('button');
+      topBtn.type = 'button';
+      topBtn.setAttribute('aria-label', 'Remonter en haut');
+      topBtn.textContent = '⬆️';
+      topBtn.style.cssText = 'position:fixed; bottom:36px; right:14px; width:42px; height:42px; border-radius:50%; background:rgba(16,22,18,0.92); border:1.5px solid #00e676; color:#00e676; font-size:17px; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(0,0,0,0.5); z-index:2400; cursor:pointer; opacity:0; pointer-events:none; transition:opacity 0.25s; padding:0;';
+      topBtn.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+      document.body.appendChild(topBtn);
+      window.addEventListener('scroll', () => {
+        const show = window.scrollY > 450;
+        topBtn.style.opacity = show ? '0.92' : '0';
+        topBtn.style.pointerEvents = show ? 'auto' : 'none';
+      }, { passive: true });
+    })();
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadFromFirebase); else loadFromFirebase();
 
     /* EXPOSITIONS GLOBALES WINDOW */
