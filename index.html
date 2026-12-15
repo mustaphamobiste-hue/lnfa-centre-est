@@ -777,8 +777,7 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
     /* ✅ CORRECTION TABLEAU COUPE D'ALGÉRIE SUR MOBILE */
 #view-coupe th:nth-child(3), #view-coupe td:nth-child(3), /* Heure */
 #view-coupe th:nth-child(7), #view-coupe td:nth-child(7), /* Stade */
-#view-coupe th:nth-child(8), #view-coupe td:nth-child(8), /* Obs */
-#view-coupe th:nth-child(9), #view-coupe td:nth-child(9)  /* Actions */
+#view-coupe th:nth-child(8), #view-coupe td:nth-child(8)  /* Obs */
 {
   display: none !important;
 }
@@ -842,7 +841,7 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
     #view-resultats tbody td:nth-child(4) { flex: 0 0 auto; text-align: center; padding: 0 4px; }
     #view-resultats tbody td:nth-child(5) { flex: 1 1 36%; text-align: left; font-weight: 800; font-size: 11px; }
     #view-programme tbody td:nth-child(6), #view-resultats tbody td:nth-child(6) { flex: 1 1 100%; font-size: 11.5px; color: #e2e8f0; font-weight: 700; margin-top: 2px; }
-    #view-programme tbody td:nth-child(6)::before, #view-resultats tbody td:nth-child(6)::before { content: '🏟️'; }
+    #view-programme tbody td:nth-child(6)::before, #view-resultats tbody td:nth-child(6)::before { content: '🏟️ '; }
     #view-programme tbody td:nth-child(7), #view-resultats tbody td:nth-child(7) { font-size: 10px; }
     #view-programme tbody td.empty, #view-resultats tbody td.empty { flex: 1 1 100%; text-align: center; padding: 20px; color: var(--text-muted); font-size: 12px; }
     #view-programme .row-mob-match td, #view-resultats .row-mob-match td { background: transparent !important; border-left: none !important; }
@@ -4163,9 +4162,10 @@ function closeModal(id) {
       closeModal('modalVideoPlayer');
     }
 
-    function renderFdM() {
+        function renderFdM() {
       const container = document.getElementById('fdmContainer');
       const list = data.fdm || [];
+      const defLogo = 'https://upload.wikimedia.org/wikipedia/commons/3/37/MO_Bejaia_logo.png';
       container.innerHTML = [...list].sort((a,b) => (b.date||'').localeCompare(a.date||'')).map((f) => {
         const realIdx = (data.fdm || []).findIndex(item => item.id === f.id);
         const act = isAdmin ? `
@@ -4174,7 +4174,8 @@ function closeModal(id) {
             <button class="btn-small btn-del" onclick="event.stopPropagation(); deleteFDM(${realIdx})">🗑️</button>
           </div>
         ` : '';
-        return `<div class="fdm-item" onclick="openFDMView('${f.id}')"><img src="${f.image}" onerror="this.src='https://upload.wikimedia.org/wikipedia/commons/3/37/MO_Bejaia_logo.png'"><div><h4>${f.titre}</h4><p>${formatDate(f.date)} ${act}</p></div></div>`;
+        const safeImg = editoEsc(pageImgSafe(f && f.image) || defLogo);
+        return `<div class="fdm-item" onclick="openFDMView('${editoEsc(escapeQuotes((f && f.id) || ''))}')"><img src="${safeImg}" loading="lazy" alt="" onerror="this.src='${defLogo}'"><div><h4>${editoEsc((f && f.titre) || '')}</h4><p>${formatDate(f && f.date)} ${act}</p></div></div>`;
       }).join('');
       startFdmAutoScroll();
     }
@@ -4199,11 +4200,11 @@ function closeModal(id) {
       const admToolbar = document.getElementById('allBrevesAdminToolbar');
       if (admToolbar) admToolbar.style.display = isAdmin ? 'block' : 'none';
 
-document.getElementById('allBrevesList').innerHTML = list.map((b, i) => `
+document.getElementById('allBrevesList').innerHTML = list.map((b, i) => !b ? '' : `
   <div style="background:#141c16; padding:10px; margin-bottom:6px; border-radius:6px; border:1px solid rgba(255,255,255,0.06);">
     <div style="display:flex; justify-content:space-between; align-items:flex-start; cursor:pointer;" onclick="this.nextElementSibling.style.display = this.nextElementSibling.style.display === 'none' ? 'block' : 'none'">
       <div>
-        ${breveImgHtml(b, 'tk-thumb')}<b style="color:#fff; font-size:13px;">${b.titre}</b>
+        ${breveImgHtml(b, 'tk-thumb')}<b style="color:#fff; font-size:13px;">${editoEsc(b.titre || '')}</b>
         <div style="font-size:10px; color:var(--text-muted); margin-top:3px;">📅 ${formatDate(b.date)}</div>
       </div>
       ${isAdmin ? `
@@ -4215,7 +4216,7 @@ document.getElementById('allBrevesList').innerHTML = list.map((b, i) => `
     </div>
     ${(b.texte || b.image) ? `
       <div style="display:none; margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.1); font-size:12px; color:#cbd5e1; white-space:pre-wrap;">
-        ${breveBigImgHtml(b)}${b.texte || ''}
+        ${breveBigImgHtml(b)}${editoEsc(b.texte || '')}
       </div>
     ` : ''}
   </div>
@@ -6599,7 +6600,8 @@ window.addEventListener('hashchange', function() {
           minutes += s ? (parseInt(s.minute) || 90) : 90;
         } else if ((m.remplacants || []).includes(nom)) {
           const e = ch.find(c => c.entrant === nom);
-          if (e) { matchs++; minutes += 90 - (parseInt(e.minute) || 0); }
+          if (e) { matchs++; minutes += Math.max(1, 90 - (parseInt(e.minute) || 0)); }
+
         }
         (m.buteurs || []).forEach(b => { if (b.joueur === nom) buts++; });
         (m.cartons || []).forEach(c => {
