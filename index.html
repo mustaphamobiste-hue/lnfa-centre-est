@@ -4729,21 +4729,34 @@ window.scrollToComments = function() {
     window.tryLogin = tryLogin;
     window.logoutAdmin = logoutAdmin;
     window.openArticleModal = openArticleModal;
-    window.shareContext = () => {
-  const base = location.origin + location.pathname;
-  const cut = (t) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > 110 ? t.slice(0, 110) + '...' : t; };
-  let shareData = { title: 'Mobistes', text: 'Suivez les Crabes sur Mobistes ! 💚 #LaMaisonDesCrabes', url: base };
-  if (currentEditoForShare) {
-    const e = currentEditoForShare;
-    shareData = { title: e.titre, text: cut(e.texte) || 'Éditorial du MO Béjaïa', url: base + '#edito' + (e.id ? '-' + e.id : '') };
-  } else if (currentArticleForShare) {
-    const a = currentArticleForShare;
-    shareData = { title: a.titre, text: cut(a.texte) || 'Découvrez cet article sur le MO Béjaïa', url: base + '#article-' + encodeURIComponent(a.id) };
-  }
-  if (navigator.share) navigator.share(shareData).catch(() => {});
-  else if (navigator.clipboard) navigator.clipboard.writeText(shareData.url).then(() => alert('Lien copié : ' + shareData.url)).catch(() => prompt('Lien :', shareData.url));
-  else prompt('Lien :', shareData.url);
-};
+        window.shareContext = () => {
+      const base = location.origin + location.pathname;
+      const cut = (t) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > 110 ? t.slice(0, 110) + '...' : t; };
+      const tabHash = (currentTabName === 'rencontres') ? currentRencontreView : (currentTabName === 'agenda' ? 'calendrier' : currentTabName);
+      const tabLabel = {
+        programme: 'Programme Ligue 2 Centre-Est', resultats: 'Résultats Ligue 2 Centre-Est',
+        classement: 'Classement Ligue 2 Centre-Est', coupe: "Parcours du MOB en Coupe d'Algérie",
+        mob: 'Direct & Match du MOB', club: 'Effectif & Staff du MO Béjaïa',
+        mercato: 'Mercato du MO Béjaïa', calendrier: 'Calendrier de la saison du MOB',
+        stats: 'Statistiques & Homme du Match', actualite: 'Actualités du MO Béjaïa',
+        medias: 'Photos & Vidéos du MOB', historique: 'Histoire du MO Béjaïa (1954)'
+      };
+      let shareData = {
+        title: (tabLabel[tabHash] ? tabLabel[tabHash] + ' | ' : '') + 'Mobistes',
+        text: (tabLabel[tabHash] || 'Suivez les Crabes sur Mobistes !') + ' 💚 #LaMaisonDesCrabes',
+        url: base + (tabHash ? '#' + tabHash : '')
+      };
+      if (currentEditoForShare) {
+        const e = currentEditoForShare;
+        shareData = { title: e.titre, text: cut(e.texte) || 'Éditorial du MO Béjaïa', url: base + '#edito' + (e.id ? '-' + e.id : '') };
+      } else if (currentArticleForShare) {
+        const a = currentArticleForShare;
+        shareData = { title: a.titre, text: cut(a.texte) || 'Découvrez cet article sur le MO Béjaïa', url: base + '#article-' + encodeURIComponent(a.id) };
+      }
+      if (navigator.share) navigator.share(shareData).catch(() => {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(shareData.url).then(() => alert('Lien copié : ' + shareData.url)).catch(() => prompt('Lien :', shareData.url));
+      else prompt('Lien :', shareData.url);
+    };
     window.openModalFDM = openModalFDM;
     window.saveFDM = saveFDM;
     window.deleteFDM = deleteFDM;
@@ -5316,6 +5329,33 @@ window.addEventListener('hashchange', function() {
     }
 
     /* ===== LIENS DIRECTS VERS UN ARTICLE + BOUTON PARTAGER DISCRET ===== */
+        function openTabByHash(h) {
+      const k = String(h || '').toLowerCase().replace(/^#/, '');
+      if (!k) return false;
+      const tabMap = {
+        mob: 'mob', rencontres: 'rencontres', club: 'club', mercato: 'mercato',
+        calendrier: 'agenda', agenda: 'agenda', stats: 'stats',
+        actualite: 'actualite', medias: 'medias', historique: 'historique'
+      };
+      const renMap = { programme: 'programme', resultats: 'resultats', classement: 'classement', coupe: 'coupe' };
+      const pickBtn = (name) => [...document.querySelectorAll('.tab')].find(t => (t.getAttribute('onclick') || '').indexOf("'" + name + "'") !== -1) || null;
+      if (renMap[k]) {
+        currentRencontreView = renMap[k];
+        switchTab('rencontres', pickBtn('rencontres'));
+        const el = document.getElementById('tab-rencontres');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return true;
+      }
+      if (tabMap[k]) {
+        const tn = tabMap[k];
+        switchTab(tn, pickBtn(tn));
+        const el = document.getElementById('tab-' + tn);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return true;
+      }
+      return false;
+    }
+
     function handleDeepLinkOnce() {
       if (deepLinkDone) return;
       let h = '';
@@ -5328,6 +5368,8 @@ window.addEventListener('hashchange', function() {
       } else if ((m = h.match(/^#edito(?:-(.+))?$/))) {
         const found = editoFindById(m[1]);
         if (found) { deepLinkDone = true; editoLireItem(found); }
+      } else if (openTabByHash(h)) {
+        deepLinkDone = true;
       } else {
         deepLinkDone = true;
       }
