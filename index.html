@@ -3077,38 +3077,107 @@ function closeModal(id) {
       }).join('');
     }
 
+        let classementMode = 'all';
     function renderClassementView() {
       const sel = document.getElementById('selectJourneeClas');
       const jMax = sel ? sel.value : 'all';
       const tbody = document.getElementById('tbody-classement');
-      const stats = {};
-      
-      const equipesChampionnat = EQUIPES.filter(e => e !== 'WB Aïn Benian');
-      equipesChampionnat.forEach(e => stats[e] = { j:0, g:0, n:0, p:0, bp:0, bc:0, pts:0 });
+      const view = document.getElementById('view-classement');
 
-      (data.championnat || []).forEach(m => {
-        if (!hasScore(m) || (jMax !== 'all' && parseInt(m.journee) > parseInt(jMax))) return;
-        const sd = parseInt(m.sd), se = parseInt(m.se);
-        if (isNaN(sd) || isNaN(se) || !stats[m.dom] || !stats[m.ext]) return;
-        stats[m.dom].j++; stats[m.ext].j++;
-        stats[m.dom].bp += sd; stats[m.dom].bc += se;
-        stats[m.ext].bp += se; stats[m.ext].bc += sd;
-        if (sd > se) { stats[m.dom].g++; stats[m.dom].pts += 3; stats[m.ext].p++; }
-        else if (sd < se) { stats[m.ext].g++; stats[m.ext].pts += 3; stats[m.dom].p++; }
-        else { stats[m.dom].n++; stats[m.dom].pts++; stats[m.ext].n++; stats[m.ext].pts++; }
-      });
+      if (view) {
+        let bar = document.getElementById('clasModeBar');
+        if (!bar) {
+          bar = document.createElement('div');
+          bar.id = 'clasModeBar';
+          bar.className = 'merc-filters';
+          bar.style.justifyContent = 'center';
+          const tw = view.querySelector('.table-wrap');
+          if (tw) view.insertBefore(bar, tw);
+        }
+        bar.innerHTML = '';
+        [['all', '🌐 Général'], ['dom', '🏠 Domicile'], ['ext', '✈️ Extérieur']].forEach(([k, lbl]) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'merc-chip' + (classementMode === k ? ' active' : '');
+          b.textContent = lbl;
+          b.onclick = () => { classementMode = k; renderClassementView(); };
+          bar.appendChild(b);
+        });
+      }
 
-      const classement = classementFAF(jMax); majPenalitesInfo(classement);
-         
+      let classement;
+      if (classementMode === 'all') {
+        classement = classementFAF(jMax);
+        majPenalitesInfo(classement);
+      } else {
+        const equipes = EQUIPES.filter(e => e !== 'WB Aïn Benian');
+        const lim = (jMax === 'all' || jMax === undefined) ? 9999 : parseInt(jMax, 10);
+        const st = {};
+        equipes.forEach(e => { st[e] = { equipe: e, j: 0, g: 0, n: 0, p: 0, bp: 0, bc: 0, pts: 0, penalite: 0 }; });
+        (data.championnat || []).forEach(m => {
+          if (!hasScore(m) || parseInt(m.journee, 10) > lim || !st[m.dom] || !st[m.ext]) return;
+          const sd = parseInt(m.sd, 10), se = parseInt(m.se, 10);
+          if (isNaN(sd) || isNaN(se)) return;
+          const eq = (classementMode === 'dom') ? m.dom : m.ext;
+          const gf = (classementMode === 'dom') ? sd : se;
+          const ga = (classementMode === 'dom') ? se : sd;
+          st[eq].j++; st[eq].bp += gf; st[eq].bc += ga;
+          if (gf > ga) { st[eq].g++; st[eq].pts += 3; }
+          else if (gf === ga) { st[eq].n++; st[eq].pts++; }
+          else { st[eq].p++; }
+        });
+        classement = Object.values(st).map(c => Object.assign({}, c, { diff: c.bp - c.bc }))
+          .sort((a, b) => (b.pts - a.pts) || (b.diff - a.diff) || (b.bp - a.bp) || a.equipe.localeCompare(b.equipe));
+        const penBox = document.getElementById('penalitesInfo');
+        if (penBox) penBox.textContent = classementMode === 'dom' ? '🏠 Classement uniquement sur les matchs à domicile.' : '✈️ Classement uniquement sur les matchs à l\'extérieur.';
+      }
 
       tbody.innerHTML = classement.map((c, idx) => {
         const pos = idx + 1;
         let z = '';
-        if (pos === 1) z = 'zone-montee';
-        else if (pos <= 3) z = 'zone-playoff';
-        else if (pos >= 14) z = 'zone-relégation';
-        return `<tr class="${z}${c.equipe === 'MO Béjaïa' ? ' row-mob' : ''}"><td><b>${pos === 1 ? '🥇' : pos === 2 ? '🥈' : pos === 3 ? '🥉' : pos}</b></td><td>${logoImg(c.equipe)}${c.equipe}</td><td>${c.j}</td><td>${c.g}</td><td>${c.n}</td><td>${c.p}</td><td>${c.bp}</td><td>${c.bc}</td><td>${c.diff>0?'+'+c.diff:c.diff}</td><td><b>${c.pts}</b>${(c.penalite && isAdmin) ? '<sup style="color:#fca5a5">-' + c.penalite + '</sup>' : ''}</td></tr>`;
+        if (classementMode === 'all') {
+          if (pos === 1) z = 'zone-montee';
+          else if (pos <= 3) z = 'zone-playoff';
+          else if (pos >= 14) z = 'zone-relégation';
+        }
+        return `<tr class="${z}${c.equipe === 'MO Béjaïa' ? ' row-mob' : ''}"><td><b>${pos === 1 ? '🥇' : pos === 2 ? '🥈' : pos === 3 ? '🥉' : pos}</b></td><td>${logoImg(c.equipe)}${editoEsc(c.equipe)}</td><td>${c.j}</td><td>${c.g}</td><td>${c.n}</td><td>${c.p}</td><td>${c.bp}</td><td>${c.bc}</td><td>${c.diff>0?'+'+c.diff:c.diff}</td><td><b>${c.pts}</b>${(c.penalite && isAdmin) ? '<sup style="color:#fca5a5">-' + c.penalite + '</sup>' : ''}</td></tr>`;
       }).join('');
+
+      if (view) {
+        let hi = document.getElementById('clasHighlights');
+        if (!hi) {
+          hi = document.createElement('div');
+          hi.id = 'clasHighlights';
+          hi.style.cssText = 'display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px; margin-top:10px;';
+          view.appendChild(hi);
+        }
+        hi.innerHTML = '';
+        const act = classement.filter(c => c.j > 0);
+        if (act.length) {
+          const maxBp = Math.max(...act.map(c => c.bp));
+          const minBc = Math.min(...act.map(c => c.bc));
+          const bestAtk = act.filter(c => c.bp === maxBp).map(c => c.equipe).join(', ');
+          const bestDef = act.filter(c => c.bc === minBc).map(c => c.equipe).join(', ');
+          [
+            { ico: '⚽ MEILLEURE ATTAQUE', col: '#00e676', team: bestAtk, sub: `${maxBp} buts marqués` },
+            { ico: '🛡️ MEILLEURE DÉFENSE', col: '#fbbf24', team: bestDef, sub: `${minBc} buts encaissés` }
+          ].forEach(item => {
+            const card = document.createElement('div');
+            card.style.cssText = `background:var(--card-dark); border:1px solid rgba(255,255,255,0.08); border-left:4px solid ${item.col}; border-radius:10px; padding:10px 12px;`;
+            const t = document.createElement('div');
+            t.style.cssText = `font-size:10.5px; font-weight:900; letter-spacing:1px; color:${item.col}; margin-bottom:4px;`;
+            t.textContent = item.ico;
+            const n = document.createElement('div');
+            n.style.cssText = 'font-size:13px; font-weight:800; color:#fff;';
+            n.textContent = item.team;
+            const s = document.createElement('div');
+            s.style.cssText = 'font-size:11px; color:var(--text-muted); margin-top:2px;';
+            s.textContent = item.sub;
+            card.appendChild(t); card.appendChild(n); card.appendChild(s);
+            hi.appendChild(card);
+          });
+        }
+      }
     }
 
     function renderCoupeMobView() {
@@ -3813,18 +3882,59 @@ function closeModal(id) {
       alert(`✅ Joueur ${nom} inscrit et ajouté à la liste !`);
     }
 
-        function renderClub() {
+            let clubPosFilter = 'all';
+    function renderClub() {
       const defLogo = 'https://upload.wikimedia.org/wikipedia/commons/3/37/MO_Bejaia_logo.png';
       document.getElementById('grid-staff').innerHTML = (data.staff || []).map((s, idx) => {
         const actions = isAdmin ? `<div class="pc-actions"><button class="btn-small btn-edit" onclick="openModalStaff(${idx})">✏️</button><button class="btn-small btn-del" onclick="deleteItem('staff',${idx})">🗑️</button></div>` : '';
         return `<div class="player-card" style="cursor:pointer" onclick="openFicheStaff(${idx}, event)">${actions}<img src="${editoEsc(pageImgSafe(s.img) || defLogo)}" loading="lazy" alt="${editoEsc(s.nom)}"><div class="pc-info"><div class="pc-name">${editoEsc(s.nom)}</div><div class="pc-pos">${editoEsc(s.fonction)}</div>${carteBadgeHtml(s)}</div></div>`;
       }).join('');
 
-      document.getElementById('grid-players').innerHTML = (data.players || []).sort((a,b) => a.num - b.num).map((p) => {
+      const playersSorted = (data.players || []).sort((a, b) => a.num - b.num);
+      const matchPoste = (p, f) => {
+        if (f === 'all') return true;
+        const t = String((p && p.poste) || '');
+        if (f === 'gd') return /gardien/i.test(t);
+        if (f === 'def') return /d[ée]fens|lat[ée]ral|arri[èe]re|axial|axe/i.test(t);
+        if (f === 'mil') return /milieu|relayeur|r[ée]cup[ée]rateur|meneur/i.test(t);
+        if (f === 'att') return /attaquant|ailier|avant-centre|pointe/i.test(t);
+        return true;
+      };
+
+      const gridPlayers = document.getElementById('grid-players');
+      if (gridPlayers && gridPlayers.parentNode) {
+        let bar = document.getElementById('clubPosFilters');
+        if (!bar) {
+          bar = document.createElement('div');
+          bar.id = 'clubPosFilters';
+          bar.className = 'merc-filters';
+          bar.style.marginBottom = '10px';
+          gridPlayers.parentNode.insertBefore(bar, gridPlayers);
+        }
+        bar.innerHTML = '';
+        [
+          ['all', 'Tous'],
+          ['gd', '🧤 Gardiens'],
+          ['def', '🛡️ Défenseurs'],
+          ['mil', '⚙️ Milieux'],
+          ['att', '⚽ Attaquants']
+        ].forEach(([k, lbl]) => {
+          const count = playersSorted.filter(p => matchPoste(p, k)).length;
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'merc-chip' + (clubPosFilter === k ? ' active' : '');
+          b.textContent = `${lbl} (${count})`;
+          b.onclick = () => { clubPosFilter = k; renderClub(); };
+          bar.appendChild(b);
+        });
+      }
+
+      const shownPlayers = playersSorted.filter(p => matchPoste(p, clubPosFilter));
+      gridPlayers.innerHTML = shownPlayers.length ? shownPlayers.map((p) => {
         const realIdx = (data.players || []).indexOf(p);
         const actions = isAdmin ? `<div class="pc-actions"><button class="btn-small btn-edit" onclick="openModalPlayer(${realIdx})">✏️</button><button class="btn-small btn-del" onclick="deleteItem('players',${realIdx})">🗑️</button></div>` : '';
         return `<div class="player-card" style="cursor:pointer" onclick="openFichePlayer(${realIdx}, event)">${actions}<div class="pc-num">${editoEsc(p.num)}</div><img src="${editoEsc(pageImgSafe(p.img) || defLogo)}" loading="lazy" alt="${editoEsc(p.nom)}"><div class="pc-info"><div class="pc-name">${editoEsc(p.nom)}</div><div class="pc-pos">${editoEsc(p.poste)}</div>${carteBadgeHtml(p)}</div></div>`;
-      }).join('');
+      }).join('') : '<p style="color:var(--text-muted); font-size:12px;">Aucun joueur à ce poste.</p>';
 
       document.getElementById('grid-dirigeants').innerHTML = (data.dirigeants || []).map((d, idx) => {
         const actions = isAdmin ? `<div class="pc-actions"><button class="btn-small btn-edit" onclick="openModalDirigeant(${idx})">✏️</button><button class="btn-small btn-del" onclick="deleteItem('dirigeants',${idx})">🗑️</button></div>` : '';
@@ -6626,7 +6736,413 @@ window.addEventListener('hashchange', function() {
     }
 
     /* ===== FIN EDITORIAL ===== */
+    async function exportPlayerImage(p, stats, btn) {
+      if (!p) return;
+      const oldTxt = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Création de la fiche...'; }
 
+      try {
+        const GREEN_CRAB = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100"><g fill="none" stroke="#0f9d47" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M34 62 L14 56 L8 68"/><path d="M32 70 L12 77 L10 91"/><path d="M38 78 L24 90 L24 98"/><path d="M86 62 L106 56 L112 68"/><path d="M88 70 L108 77 L110 91"/><path d="M82 78 L96 90 L96 98"/><path d="M38 52 C26 48 20 40 22 30" stroke-width="7"/><path d="M82 52 C94 48 100 40 98 30" stroke-width="7"/></g><path d="M14 32 C1 28 -1 11 11 4 C18 0 27 2 31 9 L22 16 L33 21 C31 29 23 35 14 32 Z" fill="#14b350" stroke="#0f9d47" stroke-width="2" stroke-linejoin="round"/><path d="M106 32 C119 28 121 11 109 4 C102 0 93 2 89 9 L98 16 L87 21 C89 29 97 35 106 32 Z" fill="#14b350" stroke="#0f9d47" stroke-width="2" stroke-linejoin="round"/><ellipse cx="60" cy="62" rx="34" ry="24" fill="#19b653" stroke="#0f9d47" stroke-width="2"/><ellipse cx="51" cy="53" rx="17" ry="8" fill="#5be08a" opacity=".55"/><g stroke="#0f9d47" stroke-width="4" stroke-linecap="round"><path d="M50 43 L48 33"/><path d="M70 43 L72 33"/></g><circle cx="48" cy="29" r="6.5" fill="#fff"/><circle cx="72" cy="29" r="6.5" fill="#fff"/><circle cx="48" cy="30" r="3" fill="#10281a"/><circle cx="72" cy="30" r="3" fill="#10281a"/><path d="M53 70 Q60 76 67 70" fill="none" stroke="#0a6b30" stroke-width="2.6" stroke-linecap="round"/></svg>');
+
+        const loadImg = (url, retry) => new Promise((resolve) => {
+          if (!url) return resolve(null);
+          const img = new Image();
+          if (/^https?:/i.test(url)) img.crossOrigin = 'anonymous';
+          const t = setTimeout(() => resolve(null), 3500);
+          img.onload = () => { clearTimeout(t); resolve(img); };
+          img.onerror = () => {
+            clearTimeout(t);
+            if (!retry && /^https?:/i.test(url)) {
+              loadImg(url + (url.indexOf('?') < 0 ? '?_c=1' : '&_c=1'), true).then(resolve);
+            } else resolve(null);
+          };
+          img.src = url;
+        });
+
+        const rrect = (ctx, x, y, w, h, r) => {
+          ctx.beginPath();
+          ctx.moveTo(x + r, y);
+          ctx.lineTo(x + w - r, y);
+          ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+          ctx.lineTo(x + w, y + h - r);
+          ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+          ctx.lineTo(x + r, y + h);
+          ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+          ctx.lineTo(x, y + r);
+          ctx.quadraticCurveTo(x, y, x + r, y);
+          ctx.closePath();
+        };
+
+        const wrapLines = (ctx, txt, maxW) => {
+          const out = [];
+          String(txt || '').split('\n').forEach(para => {
+            const words = para.trim().split(/\s+/).filter(Boolean);
+            if (!words.length) return;
+            let line = '';
+            words.forEach(w => {
+              const test = line ? (line + ' ' + w) : w;
+              if (ctx.measureText(test).width > maxW && line) { out.push(line); line = w; }
+              else line = test;
+            });
+            if (line) out.push(line);
+          });
+          return out;
+        };
+
+        const photoUrl = pageImgSafe(p.img);
+        const [crabIm, photoIm] = await Promise.all([loadImg(GREEN_CRAB, false), loadImg(photoUrl, false)]);
+
+        const W = 900;
+        const tmpC = document.createElement('canvas');
+        const tCtx = tmpC.getContext('2d');
+
+        const c = p.carte || {};
+        const rows = [
+          ['👤 Nom complet', c.nomPrenom],
+          ['🎂 Naissance', c.naissance],
+          ['🌍 Nationalité', c.nationalite],
+          ['⚽ Poste', c.poste],
+          ['📏 Gabarit', c.gabarit],
+          ['🦶 Pied fort', c.piedFort],
+          ['⏪ Dernier club', c.dernierClub],
+          ['⏩ Nouveau club', c.nouveauClub]
+        ].filter(r => r[1]);
+
+        tCtx.font = '700 17px Montserrat, sans-serif';
+        const wrappedRows = rows.map(r => ({ lbl: r[0], lines: wrapLines(tCtx, r[1], 490) }));
+        tCtx.font = '600 16px Montserrat, sans-serif';
+        const parcoursLines = c.parcours ? wrapLines(tCtx, c.parcours, 760) : [];
+        const obsLines = c.obs ? wrapLines(tCtx, 'ℹ️ OBS : ' + c.obs, 740) : [];
+
+        const hasCarte = wrappedRows.length || parcoursLines.length || obsLines.length;
+        let carteH = 0;
+        if (hasCarte) {
+          carteH = 54;
+          wrappedRows.forEach(r => { carteH += Math.max(1, r.lines.length) * 24 + 12; });
+          if (parcoursLines.length) carteH += 34 + parcoursLines.length * 23 + 10;
+          if (obsLines.length) carteH += 20 + obsLines.length * 23 + 16;
+          carteH += 14;
+        }
+
+        const headerH = 122;
+        const heroH = 220;
+        const statsH = 108;
+        const sigH = 56;
+        const H = headerH + heroH + 20 + statsH + (hasCarte ? (20 + carteH) : 0) + sigH;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext('2d');
+
+        // Fond Mobistes
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+        bgGrad.addColorStop(0, '#070a08');
+        bgGrad.addColorStop(0.5, '#0d1510');
+        bgGrad.addColorStop(1, '#070a08');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = 'rgba(0, 143, 76, 0.035)';
+        for (let sx = 0; sx < W; sx += 60) ctx.fillRect(sx, 0, 30, H);
+
+        // Barre verte + halo
+        const barGrad = ctx.createLinearGradient(0, 0, W, 0);
+        barGrad.addColorStop(0, '#008f4c');
+        barGrad.addColorStop(0.5, '#00e676');
+        barGrad.addColorStop(1, '#008f4c');
+        ctx.fillStyle = barGrad;
+        ctx.fillRect(0, 0, W, 8);
+
+        const glow = ctx.createRadialGradient(W / 2, 58, 15, W / 2, 58, 360);
+        glow.addColorStop(0, 'rgba(0, 230, 118, 0.22)');
+        glow.addColorStop(1, 'rgba(0, 230, 118, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, W, 180);
+
+        // En-tete MOBISTES + mention
+        ctx.textBaseline = 'middle';
+        ctx.font = 'italic 900 42px Montserrat, sans-serif';
+        const w1 = ctx.measureText('MOB').width;
+        const w2 = ctx.measureText('ISTES').width;
+        const cw = crabIm ? 50 : 0;
+        const sx0 = (W - (w1 + w2 + cw + 10)) / 2;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText('MOB', sx0, 44);
+        ctx.fillStyle = '#00e676';
+        ctx.fillText('ISTES', sx0 + w1, 44);
+        if (crabIm) ctx.drawImage(crabIm, sx0 + w1 + w2 + 10, 22, 46, 38);
+
+        const mention = 'Site indépendant de supporters';
+        ctx.font = '800 17px Montserrat, sans-serif';
+        const mw = ctx.measureText(mention).width;
+        const mcw = crabIm ? 21 : 0;
+        const mx0 = (W - (mw + (mcw ? mcw + 6 : 0))) / 2;
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillText(mention, mx0, 82);
+        if (crabIm) ctx.drawImage(crabIm, mx0 + mw + 6, 73, 21, 17);
+
+        // Carte Hero Joueur
+        let y = headerH;
+        const hGrad = ctx.createLinearGradient(0, y, 0, y + heroH);
+        hGrad.addColorStop(0, '#14241a');
+        hGrad.addColorStop(1, '#0c130f');
+        rrect(ctx, 40, y, W - 80, heroH, 16);
+        ctx.fillStyle = hGrad;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(0, 230, 118, 0.55)';
+        ctx.stroke();
+
+        // Portrait carre arrondi (recadrage propre vers le haut)
+        const px = 64, py = y + 24, ps = 172;
+        ctx.save();
+        rrect(ctx, px, py, ps, ps, 18);
+        ctx.clip();
+        ctx.fillStyle = '#000';
+        ctx.fillRect(px, py, ps, ps);
+        const drawIm = photoIm || crabIm;
+        if (drawIm) {
+          if (photoIm) {
+            const ir = photoIm.width / photoIm.height;
+            let sw = photoIm.width, sh = photoIm.height, ox = 0, oy = 0;
+            if (ir > 1) { sw = sh; ox = (photoIm.width - sw) / 2; }
+            else { sh = sw; oy = Math.min(photoIm.height - sh, (photoIm.height - sh) * 0.12); }
+            ctx.drawImage(photoIm, ox, oy, sw, sh, px, py, ps, ps);
+          } else {
+            ctx.fillStyle = '#101612';
+            ctx.fillRect(px, py, ps, ps);
+            ctx.drawImage(crabIm, px + 24, py + 34, ps - 48, ps - 68);
+          }
+        }
+        ctx.restore();
+        rrect(ctx, px, py, ps, ps, 18);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#00e676';
+        ctx.stroke();
+
+        // Badge Numero
+        ctx.beginPath();
+        ctx.arc(px + 22, py + 22, 22, 0, Math.PI * 2);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#070a08';
+        ctx.stroke();
+        ctx.fillStyle = '#000000';
+        ctx.font = '900 20px Montserrat, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(String(p.num || '-'), px + 22, py + 23);
+
+        // Infos Hero a droite
+        const tx = px + ps + 28;
+        const maxTw = W - 64 - tx;
+        ctx.textAlign = 'left';
+        ctx.font = '900 30px Montserrat, sans-serif';
+        ctx.fillStyle = '#ffffff';
+        const nameLines = wrapLines(ctx, p.nom || '', maxTw).slice(0, 2);
+        let ty = y + 54;
+        nameLines.forEach(nl => { ctx.fillText(nl, tx, ty); ty += 36; });
+
+        ctx.font = '800 20px Montserrat, sans-serif';
+        ctx.fillStyle = '#00e676';
+        const posLines = wrapLines(ctx, p.poste || '', maxTw).slice(0, 2);
+        ty += 4;
+        posLines.forEach(pl => { ctx.fillText(pl, tx, ty); ty += 26; });
+
+        if (/capitaine/i.test(c.poste || '')) {
+          ty += 8;
+          rrect(ctx, tx, ty - 14, 154, 30, 15);
+          ctx.fillStyle = '#f59e0b';
+          ctx.fill();
+          ctx.fillStyle = '#000000';
+          ctx.font = '900 14px Montserrat, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('🎖️ CAPITAINE', tx + 77, ty + 2);
+        }
+
+        // Grille 5 Stats
+        y += heroH + 20;
+        const statItems = [
+          [stats.matchs, '🏟️ Matchs', '#fbbf24'],
+          [stats.minutes, '⏱️ Minutes', '#fbbf24'],
+          [stats.buts, '⚽ Buts', '#00e676'],
+          [stats.jaunes, '🟨 Jaunes', '#fbbf24'],
+          [stats.rouges, '🟥 Rouges', '#f87171']
+        ];
+        const bw = (W - 80 - 48) / 5;
+        statItems.forEach((st, idx) => {
+          const bx = 40 + idx * (bw + 12);
+          rrect(ctx, bx, y, bw, statsH, 12);
+          ctx.fillStyle = '#101612';
+          ctx.fill();
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+          ctx.stroke();
+          ctx.textAlign = 'center';
+          ctx.fillStyle = st[2];
+          ctx.font = '900 32px Montserrat, sans-serif';
+          ctx.fillText(String(st[0] || 0), bx + bw / 2, y + 42);
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = '700 14px Montserrat, sans-serif';
+          ctx.fillText(st[1], bx + bw / 2, y + 80);
+        });
+        y += statsH;
+
+        // Carte d'identite
+        if (hasCarte) {
+          y += 20;
+          rrect(ctx, 40, y, W - 80, carteH, 12);
+          ctx.fillStyle = '#101612';
+          ctx.fill();
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+          ctx.stroke();
+          ctx.fillStyle = '#f59e0b';
+          ctx.fillRect(40, y + 10, 6, carteH - 20);
+
+          let cy = y + 28;
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#fbbf24';
+          ctx.font = '900 17px Montserrat, sans-serif';
+          ctx.fillText("🪪 CARTE D'IDENTITÉ", 64, cy);
+          cy += 30;
+
+          wrappedRows.forEach(r => {
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#8b9b90';
+            ctx.font = '700 16px Montserrat, sans-serif';
+            ctx.fillText(r.lbl, 64, cy);
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '800 17px Montserrat, sans-serif';
+            r.lines.forEach((ln, li) => {
+              ctx.fillText(ln, W - 64, cy + li * 24);
+            });
+            cy += Math.max(1, r.lines.length) * 24 + 6;
+            ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(64, cy - 2);
+            ctx.lineTo(W - 64, cy - 2);
+            ctx.stroke();
+            cy += 6;
+          });
+
+          if (parcoursLines.length) {
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#8b9b90';
+            ctx.font = '700 16px Montserrat, sans-serif';
+            ctx.fillText('📜 Parcours', 64, cy + 4);
+            cy += 28;
+            ctx.fillStyle = '#e2e8f0';
+            ctx.font = '600 16px Montserrat, sans-serif';
+            parcoursLines.forEach(ln => { ctx.fillText(ln, 64, cy); cy += 23; });
+            cy += 8;
+          }
+
+          if (obsLines.length) {
+            const oh = obsLines.length * 23 + 18;
+            rrect(ctx, 64, cy, W - 128, oh, 8);
+            ctx.fillStyle = 'rgba(245, 158, 11, 0.14)';
+            ctx.fill();
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = '#f59e0b';
+            ctx.stroke();
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '800 16px Montserrat, sans-serif';
+            obsLines.forEach((ln, li) => { ctx.fillText(ln, 78, cy + 20 + li * 23); });
+          }
+          y += carteH;
+        }
+
+        // Signature bas + filigrane discret
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#00e676';
+        ctx.font = '800 18px Montserrat, sans-serif';
+        const sigTxt = 'Yiw Yiw ya MOB';
+        const sw2 = ctx.measureText(sigTxt).width;
+        const scw = crabIm ? 24 : 0;
+        const smx = (W - (sw2 + (scw ? scw + 8 : 0))) / 2;
+        ctx.textAlign = 'left';
+        ctx.fillText(sigTxt, smx, H - 26);
+        if (crabIm) ctx.drawImage(crabIm, smx + sw2 + 8, H - 36, 24, 20);
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.045)';
+        ctx.font = '900 32px Montserrat, sans-serif';
+        ctx.textAlign = 'center';
+        [0.42, 0.74].forEach(ry => {
+          ctx.save();
+          ctx.translate(W / 2, H * ry);
+          ctx.rotate(-0.28);
+          ctx.fillText('MOBISTES • SITE INDÉPENDANT DE SUPPORTERS', 0, 0);
+          ctx.restore();
+        });
+        ctx.restore();
+
+        const dataUrl = canvas.toDataURL('image/png');
+        const fileName = 'mobistes-' + String(p.nom || 'joueur').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.png';
+        const triggerDl = () => {
+          const a = document.createElement('a');
+          a.href = dataUrl;
+          a.download = fileName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        };
+        triggerDl();
+
+        const box = document.getElementById('imgZoomBody');
+        if (box) {
+          box.innerHTML = '';
+          const pImg = document.createElement('img');
+          pImg.src = dataUrl;
+          pImg.style.cssText = 'width:100%; border-radius:8px; border:1px solid rgba(0,230,118,0.3);';
+          box.appendChild(pImg);
+
+          const actions = document.createElement('div');
+          actions.style.cssText = 'display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:12px;';
+
+          const dlBtn = document.createElement('button');
+          dlBtn.textContent = "💾 Enregistrer l'image";
+          dlBtn.onclick = triggerDl;
+          actions.appendChild(dlBtn);
+
+          if (navigator.share) {
+            const shBtn = document.createElement('button');
+            shBtn.textContent = "📤 Partager l'image";
+            shBtn.style.background = '#2563eb';
+            shBtn.onclick = () => {
+              canvas.toBlob(async (blob) => {
+                if (!blob) return;
+                try {
+                  const file = new File([blob], fileName, { type: 'image/png' });
+                  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({ files: [file], title: p.nom || 'Mobistes' });
+                  } else triggerDl();
+                } catch (e) {}
+              }, 'image/png');
+            };
+            actions.appendChild(shBtn);
+          }
+          box.appendChild(actions);
+
+          const hint = document.createElement('p');
+          hint.style.cssText = 'font-size:11px; color:#9ca3af; text-align:center; margin-top:8px;';
+          hint.textContent = "Si le téléchargement ne démarre pas, appuie longuement sur l'image puis « Enregistrer l'image ».";
+          box.appendChild(hint);
+
+          openModal('modalImgZoom');
+        }
+      } catch (err) {
+        console.error('Export joueur:', err);
+        alert("Impossible de créer l'image : " + err.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = oldTxt || '📸 Télécharger la fiche en image'; }
+      }
+    }
     function openFichePlayer(idx, ev) {
       if (ev && ev.target.closest('.pc-actions')) return;
       const p = (data.players || [])[idx];
@@ -6664,6 +7180,18 @@ window.addEventListener('hashchange', function() {
            <div class="fiche-stat"><b>${rouges}</b>🟥 Cartons rouges</div>
          </div>
          <div class="fiche-signature">Yiw Yiw ya MOB 🦀</div>${carteAdminBtn('players', idx)}`;
+             const fBody = document.getElementById('ficheBody');
+      if (fBody) {
+        const wBtn = document.createElement('div');
+        wBtn.style.cssText = 'text-align:center; margin-top:12px;';
+        const dlBtn = document.createElement('button');
+        dlBtn.type = 'button';
+        dlBtn.className = 'cal-btn';
+        dlBtn.textContent = '📸 Télécharger la fiche en image';
+        dlBtn.onclick = () => exportPlayerImage(p, { matchs, minutes, buts, jaunes, rouges }, dlBtn);
+        wBtn.appendChild(dlBtn);
+        fBody.appendChild(wBtn);
+      }
       openModal('modalFiche');
     }
 
