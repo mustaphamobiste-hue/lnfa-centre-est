@@ -6074,7 +6074,78 @@ window.addEventListener('hashchange', function() {
       renderClub();
       alert(plan.length + " fiche(s) complétée(s)." + (introuves.length ? "\n" + introuves.length + " non trouvée(s)." : ""));
     }
-
+    async function linkGithubPhotos() {
+      if (!isAdmin) return;
+      const BASE = 'https://mustaphamobiste-hue.github.io/lnfa-centre-est/assets/joueurs/';
+      const GH_PHOTOS = [
+        ['joueur-hadded-foued.jpg', ['Haddad Fouad', 'Hadded Foued']],
+        ['joueur-hammi-waris.jpg', ['Hammi Waris', 'Waris Hammi']],
+        ['joueur-djelloul-abbou-mhamed.jpg', ["Djelloul Abbou M'hamed", 'Djelloul Abbou Mhamed']],
+        ['joueur-touil-lahouari.jpg', ['Touil Lahouari']],
+        ['joueur-aouchiche-mohamed-islem.jpg', ['Aouchiche Mohamed Islem']],
+        ['joueur-ramy-baba.jpg', ['Ramy Baba']],
+        ['joueur-tamer-nizar.jpg', ['Tamer Nizar']],
+        ['joueur-bouakaz-abderahim.jpg', ['Bouakaz Abderrahim', 'Bouakaz Abderahim']],
+        ['joueur-bouzid-dadache.jpg', ['Bouzid Dadache']],
+        ['joueur-benmeddah-mohammed-hamza.jpg', ['Benmeddah Mohammed Hamza', 'Benmeddah Mohamed Hamza']],
+        ['joueur-bounaama-abdessamed.jpg', ['Bounaama Abdessamed']],
+        ['joueur-zamoum-aimad.jpg', ['Zamoum Aimad']],
+        ['joueur-akram-akhrib.jpg', ['Akhrib Akram', 'Akram Akhrib']],
+        ['joueur-benleguemari-chaouki.jpg', ['Benleguemari Chaouki']],
+        ['joueur-boukebal-zakaria.jpg', ['Boukebal Zakaria']],
+        ['joueur-nacef-tariq.jpg', ['Nacef Tariq']],
+        ['joueur-sabri-mohamed-abderrahmane.jpg', ['Sabri Mohamed Abderrahmane']],
+        ['joueur-ait-mouloud-rayane-karim.jpg', ['Ait Mouloud Rayane Karim', 'Aït Mouloud Rayane Karim']],
+        ['joueur-amine-benbelaid.jpg', ['Benbelaid Amine', 'Amine Benbelaid']],
+        ['joueur-mohamed-benazza-essedik.jpg', ['Mohamed Benazza Essedik', 'Benazza Mohamed', 'Mohamed Benazza']],
+        ['joueur-ben-mazouz-mohamed-saïd.jpg', ['Ben Mazouz Mohamed Saïd', 'Benmazouz Mohamed Saïd', 'Ben Mazouz Mohamed Said']],
+        ['joueur-sami-tlemcani.jpg', ['Sami Tlemcani', 'Tlemcani Sami']],
+        ['joueur-ziane-islem.jpg', ['Ziane Islem']],
+        ['joueur-yaya-nadjim.jpg', ['Yaya Nadjim']],
+        ['joueur-oukaci-juba.jpg', ['Oukaci Juba']],
+        ['joueur-rebiai-hamza.jpg', ['Rebiai Hamza', 'Hamza Rebiai']],
+        ['joueur-guessoum-kelyan-jean-said.jpg', ['Guessoum Kelyan Jean Said', 'Guessoum Kelyan']],
+        ['joueur-yaya-faouzi.jpg', ['Yaya Faouzi', 'Faouzi Yaya']]
+      ];
+      const list = data.players || [];
+      let maj = 0;
+      const nonLies = [];
+      list.forEach(p => {
+        if (!p) return;
+        const cNom = (p.carte && p.carte.nomPrenom) || '';
+        const match = GH_PHOTOS.find(([, aliases]) =>
+          aliases.some(al => carteSame(p.nom, al) || (cNom && carteSame(cNom, al)))
+        );
+        if (match) {
+          const url = encodeURI(BASE + match[0]);
+          if (p.img !== url) { p.img = url; maj++; }
+        } else {
+          nonLies.push(p.nom);
+        }
+      });
+      if (!maj && !nonLies.length) {
+        alert('✅ Toutes les photos GitHub des joueurs sont déjà reliées !');
+        return;
+      }
+      if (!confirm(`${maj} photo(s) de joueur(s) vont être reliées à GitHub et enregistrées dans Firebase.` + (nonLies.length ? `\n\nNon trouvés (${nonLies.length}) : ` + nonLies.join(', ') : '') + '\n\nContinuer ?')) return;
+      if (editoNeedAuth()) return;
+      await saveToFirebase();
+      renderClub();
+      renderStats();
+      renderHomeVoteWidget();
+      alert(`✅ ${maj} photo(s) mise(s) à jour !` + (nonLies.length ? `\nNon trouvés : ` + nonLies.join(', ') : ''));
+    }
+    (() => {
+      const tb = document.getElementById('club-toolbar');
+      if (tb && !document.getElementById('btnLinkGhPhotos')) {
+        const b = document.createElement('button');
+        b.id = 'btnLinkGhPhotos';
+        b.type = 'button';
+        b.textContent = '🖼️ Lier photos GitHub';
+        b.onclick = linkGithubPhotos;
+        tb.appendChild(b);
+      }
+    })();
     /* ===== IMAGES DES ACTUALITES (image entiere, fond flou) ===== */
     function newsMediaHtml(src, lazy) {
       const logo = 'https://upload.wikimedia.org/wikipedia/commons/3/37/MO_Bejaia_logo.png';
