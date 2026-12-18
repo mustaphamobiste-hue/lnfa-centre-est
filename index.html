@@ -2857,36 +2857,48 @@ function closeModal(id) {
               ctx.fillRect(40, y + 8, 7, 104);
             }
 
-                        // Ligne haut CENTREE : J12 (vert) + Date (+ Heure)
+                                    // Ligne haut CENTREE : J12 (vert) + Date (+ Heure / Obs sur Resultats)
+            const isResView = (mode === 'resultats');
+            const topY = isResView ? (y + 27) : (y + 24);
+            const topSz = isResView ? 21 : 20;
             const jTxt = mode === 'coupe' ? ('🏆 ' + (m.journee || 'Tour')) : ('J' + (m.journee || ''));
             const dTxt = '  •  ' + (formatDate(m.date) || 'Date à confirmer');
             const hTxt = !played ? ('  •  🕒 ' + (m.heure || '15:00')) : '';
-            ctx.font = '900 20px Montserrat, sans-serif';
+            const obsTop = (isResView && m.obs) ? ('  •  ' + m.obs) : '';
+            ctx.font = `900 ${topSz}px Montserrat, sans-serif`;
             const jW = ctx.measureText(jTxt).width;
-            ctx.font = '800 20px Montserrat, sans-serif';
+            ctx.font = `800 ${topSz}px Montserrat, sans-serif`;
             const dW = ctx.measureText(dTxt).width;
             const hW = hTxt ? ctx.measureText(hTxt).width : 0;
-            let tx = (W - (jW + dW + hW)) / 2;
+            const oW = obsTop ? ctx.measureText(obsTop).width : 0;
+            let tx = (W - (jW + dW + hW + oW)) / 2;
             ctx.textAlign = 'left';
-            ctx.font = '900 20px Montserrat, sans-serif';
+            ctx.font = `900 ${topSz}px Montserrat, sans-serif`;
             ctx.fillStyle = '#00e676';
-            ctx.fillText(jTxt, tx, y + 24);
+            ctx.fillText(jTxt, tx, topY);
             tx += jW;
-            ctx.font = '800 20px Montserrat, sans-serif';
+            ctx.font = `800 ${topSz}px Montserrat, sans-serif`;
             ctx.fillStyle = '#ffffff';
-            ctx.fillText(dTxt, tx, y + 24);
+            ctx.fillText(dTxt, tx, topY);
+            tx += dW;
             if (hTxt) {
               ctx.fillStyle = '#00e676';
-              ctx.fillText(hTxt, tx + dW, y + 24);
+              ctx.fillText(hTxt, tx, topY);
+              tx += hW;
+            }
+            if (obsTop) {
+              ctx.fillStyle = '#f87171';
+              ctx.fillText(obsTop, tx, topY);
             }
 
             // Ligne milieu : Domicile | Score ou VS | Exterieur
-            const midY = y + 64;
+            const midY = isResView ? (y + 76) : (y + 64);
             if (played) {
-              const sGrad = ctx.createLinearGradient(0, midY - 22, 0, midY + 22);
+              const sw = isResView ? 132 : 112, sh = isResView ? 52 : 44, sr = isResView ? 14 : 12;
+              const sGrad = ctx.createLinearGradient(0, midY - sh / 2, 0, midY + sh / 2);
               sGrad.addColorStop(0, '#00b35f');
               sGrad.addColorStop(1, '#006837');
-              rrect(ctx, W / 2 - 56, midY - 22, 112, 44, 12);
+              rrect(ctx, W / 2 - sw / 2, midY - sh / 2, sw, sh, sr);
               ctx.fillStyle = sGrad;
               ctx.fill();
               ctx.lineWidth = 2;
@@ -2894,24 +2906,28 @@ function closeModal(id) {
               ctx.stroke();
               ctx.textAlign = 'center';
               ctx.fillStyle = '#ffffff';
-              ctx.font = '900 25px Montserrat, sans-serif';
+              ctx.font = `900 ${isResView ? 31 : 25}px Montserrat, sans-serif`;
               ctx.fillText(`${m.sd} - ${m.se}`, W / 2, midY + 1);
             } else {
-              rrect(ctx, W / 2 - 34, midY - 19, 68, 38, 19);
+              const vw = isResView ? 74 : 68, vh = isResView ? 42 : 38;
+              rrect(ctx, W / 2 - vw / 2, midY - vh / 2, vw, vh, Math.round(vh / 2));
               ctx.fillStyle = '#18241c';
               ctx.fill();
               ctx.lineWidth = 2;
               ctx.strokeStyle = '#f59e0b';
               ctx.stroke();
               ctx.textAlign = 'center';
-              ctx.fillStyle = '#fbbf24';
-              ctx.font = '900 20px Montserrat, sans-serif';
+              ctx.fillStyle = '#ffffff';
+              ctx.font = `900 ${isResView ? 22 : 20}px Montserrat, sans-serif`;
               ctx.fillText('VS', W / 2, midY + 1);
             }
 
-            [W / 2 - 90, W / 2 + 90].forEach(lx => {
+            const logoOff = isResView ? 104 : 90;
+            const logoSz = isResView ? 48 : 38;
+            const haloR = isResView ? 28 : 23;
+            [W / 2 - logoOff, W / 2 + logoOff].forEach(lx => {
               ctx.beginPath();
-              ctx.arc(lx, midY, 23, 0, Math.PI * 2);
+              ctx.arc(lx, midY, haloR, 0, Math.PI * 2);
               ctx.fillStyle = 'rgba(255,255,255,0.06)';
               ctx.fill();
               ctx.lineWidth = 1;
@@ -2919,36 +2935,48 @@ function closeModal(id) {
               ctx.stroke();
             });
 
-            drawLogo(ctx, logoMap, m.dom, W / 2 - 90, midY, 38);
-            ctx.textAlign = 'right';
-            ctx.font = '900 23px Montserrat, sans-serif';
-            ctx.fillStyle = m.dom === 'MO Béjaïa' ? '#fbbf24' : '#ffffff';
-            ctx.fillText(fitText(ctx, m.dom, 345), W / 2 - 122, midY + 1);
+            const drawTeam = (txt, xPos, yPos, align, maxW, startSz, color) => {
+              let sz = startSz;
+              while (sz > 19) {
+                ctx.font = `900 ${sz}px Montserrat, sans-serif`;
+                if (ctx.measureText(txt).width <= maxW) break;
+                sz--;
+              }
+              ctx.textAlign = align;
+              ctx.fillStyle = color;
+              ctx.fillText(fitText(ctx, txt, maxW), xPos, yPos);
+            };
 
-            drawLogo(ctx, logoMap, m.ext, W / 2 + 90, midY, 38);
-            ctx.textAlign = 'left';
-            ctx.font = '900 23px Montserrat, sans-serif';
-            ctx.fillStyle = m.ext === 'MO Béjaïa' ? '#fbbf24' : '#ffffff';
-            ctx.fillText(fitText(ctx, m.ext, 345), W / 2 + 122, midY + 1);
+            const nameOff = isResView ? 140 : 122;
+            const nameMaxW = isResView ? 342 : 345;
+            const nameStart = isResView ? 28 : 24;
 
-            // Ligne bas CENTREE : Stade (meme police bien visible) + Observation apres le stade
-            const stTxt = '🏟️ ' + (m.stade || 'Stade à confirmer');
-            const obsTxt = m.obs ? ('  •  ' + m.obs) : '';
-            ctx.font = '800 18.5px Montserrat, sans-serif';
-            let stFinal = stTxt;
-            const maxBotW = W - 110;
-            if (ctx.measureText(stFinal + obsTxt).width > maxBotW) {
-              stFinal = fitText(ctx, stFinal, maxBotW - Math.min(260, ctx.measureText(obsTxt).width));
-            }
-            const stW = ctx.measureText(stFinal).width;
-            const obsW = obsTxt ? ctx.measureText(obsTxt).width : 0;
-            const bx = (W - (stW + obsW)) / 2;
-            ctx.textAlign = 'left';
-            ctx.fillStyle = '#f1f5f9';
-            ctx.fillText(stFinal, bx, y + 102);
-            if (obsTxt) {
-              ctx.fillStyle = '#f87171';
-              ctx.fillText(obsTxt, bx + stW, y + 102);
+            drawLogo(ctx, logoMap, m.dom, W / 2 - logoOff, midY, logoSz);
+            drawTeam(m.dom, W / 2 - nameOff, midY + 1, 'right', nameMaxW, nameStart, m.dom === 'MO Béjaïa' ? '#fbbf24' : '#ffffff');
+
+            drawLogo(ctx, logoMap, m.ext, W / 2 + logoOff, midY, logoSz);
+            drawTeam(m.ext, W / 2 + nameOff, midY + 1, 'left', nameMaxW, nameStart, m.ext === 'MO Béjaïa' ? '#fbbf24' : '#ffffff');
+
+            // Ligne bas CENTREE (uniquement sur Programmes & Coupe)
+            if (!isResView) {
+              const stTxt = '🏟️ ' + (m.stade || 'Stade à confirmer');
+              const obsTxt = m.obs ? ('  •  ' + m.obs) : '';
+              ctx.font = '800 18.5px Montserrat, sans-serif';
+              let stFinal = stTxt;
+              const maxBotW = W - 110;
+              if (ctx.measureText(stFinal + obsTxt).width > maxBotW) {
+                stFinal = fitText(ctx, stFinal, maxBotW - Math.min(260, ctx.measureText(obsTxt).width));
+              }
+              const stW = ctx.measureText(stFinal).width;
+              const obsW = obsTxt ? ctx.measureText(obsTxt).width : 0;
+              const bx = (W - (stW + obsW)) / 2;
+              ctx.textAlign = 'left';
+              ctx.fillStyle = '#f1f5f9';
+              ctx.fillText(stFinal, bx, y + 102);
+              if (obsTxt) {
+                ctx.fillStyle = '#f87171';
+                ctx.fillText(obsTxt, bx + stW, y + 102);
+              }
             }
 
             y += 134;
