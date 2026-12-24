@@ -3489,6 +3489,7 @@ function closeModal(id) {
             html += `<div style="font-size:10px; color:var(--mob-gold); cursor:pointer; margin-top:5px;" onclick="switchTab('stats', document.querySelectorAll('.tab')[5])">+ Voir tous les candidats</div>`;
           }
         }
+        html += '<div style="margin-top:10px;"><button type="button" class="btn-small" style="background:#d97706; color:#fff; padding:6px 14px; border-radius:16px;" onclick="shareVote()">📤 Partager ce vote</button></div>';
         container.innerHTML = html;
         return;
       }
@@ -3515,6 +3516,25 @@ function closeModal(id) {
         <p style="font-size:11px; color:#aaa; margin:5px 0;">Le vote s'ouvrira dès la fin de la rencontre.</p>
       `;
     }
+        function shareVote() {
+      const st = data.stats || {};
+      const base = location.origin + location.pathname;
+      const url = base + '#vote';
+      let title = '⭐ Homme du Match | Mobistes';
+      let text = '⭐ Élection Homme du Match du MO Béjaïa ! Viens voter ici 👇🦀💚';
+      if (st.activeVote && st.activeVote.matchName) {
+        title = '⭐ Homme du Match : ' + st.activeVote.matchName + ' | Mobistes';
+        text = '⭐ Homme du Match (' + st.activeVote.matchName + ') !\nQui mérite le trophée ? Viens voter ici 👇🦀💚';
+      } else if (st.elu && st.elu.nom) {
+        title = '🏆 Homme du Match élu : ' + st.elu.nom + ' | Mobistes';
+        text = '🏆 ' + st.elu.nom + ' élu Homme du Match ! Découvre l\'article sur Mobistes 👇🦀💚';
+      }
+      const shareData = { title, text, url };
+      if (navigator.share) navigator.share(shareData).catch(() => {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(text + '\n' + url).then(() => alert('Invitation copiée : ' + url)).catch(() => prompt('Lien du vote :', url));
+      else prompt('Lien du vote :', url);
+    }
+    window.shareVote = shareVote;
 
     async function submitVote(pName) {
       if (!data.stats || !data.stats.activeVote) return;
@@ -5473,6 +5493,28 @@ window.addEventListener('hashchange', function() {
         function openTabByHash(h) {
       const k = String(h || '').toLowerCase().replace(/^#/, '');
       if (!k) return false;
+          if (k === 'pronostic' || k === 'prono' || k === 'pronowidget') {
+        setTimeout(() => {
+          const pw = document.getElementById('pronoWidget');
+          if (pw && pw.style.display !== 'none') {
+            pw.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            pw.style.boxShadow = '0 0 24px rgba(56, 189, 248, 0.7)';
+            setTimeout(() => { pw.style.boxShadow = ''; }, 1800);
+          }
+        }, 120);
+        return true;
+      }
+          if (k === 'vote' || k === 'mvp' || k === 'hommedumatch') {
+        setTimeout(() => {
+          const hv = document.getElementById('homeVoteContainer');
+          if (hv) {
+            hv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            hv.style.boxShadow = '0 0 24px rgba(245, 158, 11, 0.75)';
+            setTimeout(() => { hv.style.boxShadow = ''; }, 1800);
+          }
+        }, 120);
+        return true;
+      }
       const tabMap = {
         mob: 'mob', rencontres: 'rencontres', club: 'club', mercato: 'mercato',
         calendrier: 'agenda', agenda: 'agenda', stats: 'stats',
@@ -7584,8 +7626,24 @@ async function editPenalite(i) { if (!isAdmin) return; const lp = Array.isArray(
   });
   if (voted || isAdmin) html += '<div style="font-size:10px;color:#9ca3af;margin-top:4px;">' + total + ' vote(s)</div>';
   if (isAdmin) html += '<div style="margin-top:8px;"><button class="btn-small" style="background:#0ea5e9;" onclick="adminProno()">🔄 Nouveau</button> <button class="btn-small btn-del" onclick="closeProno()">🗑️ Clôturer</button></div>';
-  w.innerHTML = html;
+  if (!fini) html += '<div style="margin-top:10px;"><button type="button" class="btn-small" style="background:#0284c7; color:#fff; padding:6px 14px; border-radius:16px;" onclick="shareProno()">📤 Partager ce pronostic</button></div>';
+      w.innerHTML = html;
 }
+    function shareProno() {
+  const p = data.pronostic;
+  const base = location.origin + location.pathname;
+  const url = base + '#pronostic';
+  const match = (p && p.matchName) ? p.matchName : 'Prochain match du MOB';
+  const shareData = {
+    title: '🎯 Pronostic du Crabe : ' + match + ' | Mobistes',
+    text: '🎯 Pronostic du Crabe : ' + match + ' !\nVictoire MOB, Nul ou Adversaire ? Viens voter ici 👇🦀💚',
+    url: url
+  };
+  if (navigator.share) navigator.share(shareData).catch(() => {});
+  else if (navigator.clipboard) navigator.clipboard.writeText(shareData.text + '\n' + url).then(() => alert('Invitation copiée : ' + url)).catch(() => prompt('Lien du pronostic :', url));
+  else prompt('Lien du pronostic :', url);
+}
+window.shareProno = shareProno;
 async function submitProno(choice) {
   const p = data.pronostic; if (!p || !p.id) return;
   try { if (localStorage.getItem('prono_' + p.id)) return; } catch (e) {}
