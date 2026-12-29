@@ -4710,17 +4710,170 @@ document.getElementById('allBrevesList').innerHTML = list.map((b, i) => !b ? '' 
       } catch (e) {}
     }
 
+    let articleSlideTimer = null;
     function openArticleModal(id) {
       const a = articles.find(x => x.id === id); if (!a) return;
+      if (articleSlideTimer) { clearInterval(articleSlideTimer); articleSlideTimer = null; }
       currentArticleForShare = a;
       document.getElementById('articleTitle').textContent = a.titre;
       document.getElementById('articleDate').textContent = '📅 ' + formatDate(a.date);
       const artImgEl = document.getElementById('articleImg');
       if (a.image && pageImgSafe(a.image)) { artImgEl.src = a.image; artImgEl.style.display = 'block'; artImgEl.onerror = () => { artImgEl.style.display = 'none'; }; }
       else { artImgEl.removeAttribute('src'); artImgEl.style.display = 'none'; }
-      document.getElementById('articleText').innerHTML = formatText(a.texte) + '<div style="margin-top:20px;padding-top:20px;border-top:1px solid #333;"><h4 style="color:var(--mob-green-neon);font-size:14px;margin-bottom:10px;">💬 Commentaires (via GitHub)</h4><div id="giscusBox"></div></div>'; loadGiscus('article-' + a.id);
+
+      const textBox = document.getElementById('articleText');
+      const rawTxt = String(a.texte || '');
+      const slidesRaw = rawTxt.split(/\r?\n\s*---+\s*\r?\n/).map(s => s.trim()).filter(Boolean);
+      const giscusHtml = '<div style="margin-top:20px;padding-top:20px;border-top:1px solid #333;white-space:normal;"><h4 style="color:var(--mob-green-neon);font-size:14px;margin-bottom:10px;">💬 Commentaires (via GitHub)</h4><div id="giscusBox"></div></div>';
+
+      if (slidesRaw.length > 1) {
+        textBox.innerHTML = giscusHtml;
+        const slides = slidesRaw.map(raw => {
+          const lines = raw.split(/\r?\n/);
+          let sImg = '';
+          const kept = [];
+          lines.forEach(ln => {
+            const m = ln.trim().match(/^(?:image|img)\s*:\s*(.+)$/i);
+            if (m && !sImg && pageImgSafe(m[1].trim())) sImg = pageImgSafe(m[1].trim());
+            else if (!sImg && /^https?:\/\/\S+\.(?:png|jpe?g|webp|gif)(?:\?\S*)?$/i.test(ln.trim()) && pageImgSafe(ln.trim())) sImg = pageImgSafe(ln.trim());
+            else kept.push(ln);
+          });
+          while (kept.length && !kept[0].trim()) kept.shift();
+          const sTitle = kept.length > 1 ? kept.shift().trim() : '';
+          const sBody = kept.join('\n').trim();
+          return { img: sImg, title: sTitle, body: sBody };
+        });
+
+        const wrap = document.createElement('div');
+        wrap.style.cssText = 'white-space:normal; margin-top:8px;';
+
+        const card = document.createElement('div');
+        card.style.cssText = 'position:relative; background:radial-gradient(circle at 50% 0%, #16261b 0%, #0b110d 100%); border:1.5px solid rgba(0,230,118,0.45); border-left:5px solid #f59e0b; border-radius:12px; padding:14px 14px 18px; overflow:hidden;';
+
+        const topBar = document.createElement('div');
+        topBar.style.cssText = 'display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;';
+        const badge = document.createElement('span');
+        badge.style.cssText = 'font-size:10px; font-weight:900; letter-spacing:1.5px; color:#fbbf24; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.4); padding:3px 10px; border-radius:20px;';
+        badge.textContent = '🎬 DIAPORAMA ANIMÉ';
+        const cnt = document.createElement('span');
+        cnt.style.cssText = 'font-size:12px; font-weight:900; color:#00e676;';
+        topBar.appendChild(badge); topBar.appendChild(cnt);
+        card.appendChild(topBar);
+
+        const stage = document.createElement('div');
+        stage.style.cssText = 'min-height:160px; will-change:transform,opacity;';
+        card.appendChild(stage);
+
+        const prog = document.createElement('div');
+        prog.style.cssText = 'position:absolute; left:0; bottom:0; height:3px; width:0%; background:linear-gradient(90deg,#008f4c,#00e676);';
+        card.appendChild(prog);
+        wrap.appendChild(card);
+
+        const dots = document.createElement('div');
+        dots.style.cssText = 'display:flex; justify-content:center; gap:6px; margin-top:10px; flex-wrap:wrap;';
+        wrap.appendChild(dots);
+
+        const ctrl = document.createElement('div');
+        ctrl.style.cssText = 'display:flex; justify-content:center; align-items:center; gap:8px; margin-top:10px;';
+        const bPrev = document.createElement('button'); bPrev.type = 'button'; bPrev.textContent = '◀ Préc.';
+        const bPlay = document.createElement('button'); bPlay.type = 'button'; bPlay.style.background = '#d97706';
+        const bNext = document.createElement('button'); bNext.type = 'button'; bNext.textContent = 'Suiv. ▶';
+        ctrl.appendChild(bPrev); ctrl.appendChild(bPlay); ctrl.appendChild(bNext);
+        wrap.appendChild(ctrl);
+
+        let cur = 0, playing = true;
+        const dotEls = slides.map((_, i) => {
+          const d = document.createElement('span');
+          d.style.cssText = 'width:8px; height:8px; border-radius:50%; background:rgba(255,255,255,0.25); cursor:pointer; transition:all 0.25s;';
+          d.onclick = () => { show(i); startTimer(); };
+          dots.appendChild(d);
+          return d;
+        });
+
+        const show = (i) => {
+          cur = (i + slides.length) % slides.length;
+          const s = slides[cur];
+          cnt.textContent = (cur + 1) + ' / ' + slides.length;
+          dotEls.forEach((d, k) => {
+            d.style.background = k === cur ? '#00e676' : 'rgba(255,255,255,0.25)';
+            d.style.transform = k === cur ? 'scale(1.25)' : 'scale(1)';
+          });
+
+          stage.style.transition = 'none';
+          stage.style.opacity = '0';
+          stage.style.transform = 'translateY(10px)';
+          prog.style.transition = 'none';
+          prog.style.width = '0%';
+
+          stage.innerHTML = '';
+          if (s.img) {
+            const im = document.createElement('img');
+            im.src = s.img;
+            im.style.cssText = 'width:100%; max-height:240px; object-fit:contain; border-radius:8px; background:#000; margin-bottom:10px; display:block;';
+            im.onerror = () => { im.style.display = 'none'; };
+            stage.appendChild(im);
+          }
+          if (s.title) {
+            const h = document.createElement('div');
+            h.style.cssText = 'font-size:16px; font-weight:900; color:#00e676; margin-bottom:8px; line-height:1.3;';
+            h.textContent = s.title;
+            stage.appendChild(h);
+          }
+          if (s.body) {
+            const b = document.createElement('div');
+            b.style.cssText = 'font-size:14px; line-height:1.65; color:#e2e8f0; white-space:pre-wrap;';
+            b.innerHTML = formatText(s.body);
+            stage.appendChild(b);
+          }
+
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            stage.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+            stage.style.opacity = '1';
+            stage.style.transform = 'translateY(0)';
+            if (playing) {
+              prog.style.transition = 'width 5.5s linear';
+              prog.style.width = '100%';
+            }
+          }));
+        };
+
+        const startTimer = () => {
+          if (articleSlideTimer) clearInterval(articleSlideTimer);
+          if (!playing) return;
+          articleSlideTimer = setInterval(() => {
+            const m = document.getElementById('modalArticle');
+            if (!m || !m.classList.contains('active')) { clearInterval(articleSlideTimer); articleSlideTimer = null; return; }
+            show(cur + 1);
+          }, 5500);
+        };
+
+        const updPlay = () => { bPlay.textContent = playing ? '⏸ Pause' : '▶ Lecture'; };
+        updPlay();
+        bPrev.onclick = () => { show(cur - 1); startTimer(); };
+        bNext.onclick = () => { show(cur + 1); startTimer(); };
+        bPlay.onclick = () => {
+          playing = !playing; updPlay();
+          if (playing) { show(cur); startTimer(); }
+          else { if (articleSlideTimer) clearInterval(articleSlideTimer); prog.style.transition = 'none'; prog.style.width = '0%'; }
+        };
+
+        let tx0 = 0;
+        card.addEventListener('touchstart', (e) => { tx0 = e.changedTouches[0].clientX; }, { passive: true });
+        card.addEventListener('touchend', (e) => {
+          const dx = e.changedTouches[0].clientX - tx0;
+          if (dx > 45) { show(cur - 1); startTimer(); }
+          else if (dx < -45) { show(cur + 1); startTimer(); }
+        }, { passive: true });
+
+        textBox.insertBefore(wrap, textBox.firstChild);
+        show(0);
+        startTimer();
+      } else {
+        textBox.innerHTML = formatText(rawTxt) + giscusHtml;
+      }
+
+      loadGiscus('article-' + a.id);
       openModal('modalArticle');
-      
     }
 window.scrollToComments = function() {
   const giscusDiv = document.getElementById('giscusBox');
