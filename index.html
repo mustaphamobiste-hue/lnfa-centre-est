@@ -4165,16 +4165,138 @@ function closeModal(id) {
       }
     }
 
+    let albumSlideTimer = null;
+    function openAlbumSlideshow(aIdx, startIdx) {
+      const a = (data.medias && data.medias.albums) ? data.medias.albums[aIdx] : null;
+      if (!a) return;
+      const photos = (a.photos || []).map(p => pageImgSafe(p)).filter(Boolean);
+      if (!photos.length) return;
+      if (albumSlideTimer) { clearInterval(albumSlideTimer); albumSlideTimer = null; }
+
+      let cur = Math.max(0, Math.min(photos.length - 1, startIdx || 0));
+      let playing = true;
+      const box = document.getElementById('imgZoomBody');
+      if (!box) return;
+      box.innerHTML = '';
+
+      const head = document.createElement('div');
+      head.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; padding-right:24px;';
+      const tit = document.createElement('div');
+      tit.style.cssText = 'font-size:13px; font-weight:900; color:#00e676; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;';
+      tit.textContent = '📸 ' + (a.titre || 'Album');
+      const cnt = document.createElement('div');
+      cnt.style.cssText = 'font-size:12px; font-weight:800; color:#fbbf24; flex-shrink:0;';
+      head.appendChild(tit); head.appendChild(cnt);
+      box.appendChild(head);
+
+      const stage = document.createElement('div');
+      stage.style.cssText = 'position:relative; width:100%; height:56vh; max-height:460px; min-height:240px; background:#000; border-radius:10px; overflow:hidden; display:flex; align-items:center; justify-content:center; border:1px solid rgba(0,230,118,0.25);';
+      const img = document.createElement('img');
+      img.style.cssText = 'max-width:100%; max-height:100%; object-fit:contain; will-change:transform,opacity;';
+      const bar = document.createElement('div');
+      bar.style.cssText = 'position:absolute; left:0; bottom:0; height:3px; width:0%; background:linear-gradient(90deg,#008f4c,#00e676);';
+      stage.appendChild(img); stage.appendChild(bar);
+      box.appendChild(stage);
+
+      const ctrl = document.createElement('div');
+      ctrl.style.cssText = 'display:flex; justify-content:center; align-items:center; gap:10px; margin-top:12px;';
+      const bPrev = document.createElement('button');
+      bPrev.type = 'button'; bPrev.textContent = '◀ Préc.';
+      const bPlay = document.createElement('button');
+      bPlay.type = 'button'; bPlay.style.background = '#d97706';
+      const bNext = document.createElement('button');
+      bNext.type = 'button'; bNext.textContent = 'Suiv. ▶';
+      ctrl.appendChild(bPrev); ctrl.appendChild(bPlay); ctrl.appendChild(bNext);
+      box.appendChild(ctrl);
+
+      const show = (i) => {
+        cur = (i + photos.length) % photos.length;
+        cnt.textContent = (cur + 1) + ' / ' + photos.length;
+        img.style.transition = 'none';
+        img.style.opacity = '0';
+        img.style.transform = 'scale(1)';
+        bar.style.transition = 'none';
+        bar.style.width = '0%';
+        img.src = photos[cur];
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          img.style.transition = 'opacity 0.45s ease, transform 3.8s ease-out';
+          img.style.opacity = '1';
+          img.style.transform = 'scale(1.06)';
+          if (playing && photos.length > 1) {
+            bar.style.transition = 'width 3.8s linear';
+            bar.style.width = '100%';
+          }
+        }));
+      };
+
+      const startTimer = () => {
+        if (albumSlideTimer) clearInterval(albumSlideTimer);
+        if (!playing || photos.length <= 1) return;
+        albumSlideTimer = setInterval(() => {
+          const m = document.getElementById('modalImgZoom');
+          if (!m || !m.classList.contains('active')) { clearInterval(albumSlideTimer); albumSlideTimer = null; return; }
+          show(cur + 1);
+        }, 3800);
+      };
+
+      const updPlayBtn = () => { bPlay.textContent = playing ? '⏸ Pause' : '▶ Lecture'; };
+      updPlayBtn();
+
+      bPrev.onclick = () => { show(cur - 1); startTimer(); };
+      bNext.onclick = () => { show(cur + 1); startTimer(); };
+      bPlay.onclick = () => {
+        playing = !playing;
+        updPlayBtn();
+        if (playing) { show(cur); startTimer(); }
+        else { if (albumSlideTimer) clearInterval(albumSlideTimer); bar.style.transition = 'none'; bar.style.width = '0%'; }
+      };
+
+      let touchX = 0;
+      stage.addEventListener('touchstart', (e) => { touchX = e.changedTouches[0].clientX; }, { passive: true });
+      stage.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].clientX - touchX;
+        if (dx > 45) { show(cur - 1); startTimer(); }
+        else if (dx < -45) { show(cur + 1); startTimer(); }
+      }, { passive: true });
+
+      show(cur);
+      startTimer();
+      openModal('modalImgZoom');
+    }
+    window.openAlbumSlideshow = openAlbumSlideshow;
+
     function openAlbumView(idx) {
       const a = data.medias.albums[idx];
       if (!a) return;
       document.getElementById('albumViewTitle').textContent = `📸 ${a.titre}`;
-      document.getElementById('albumViewGrid').innerHTML = (a.photos || []).map((p, pIdx) => `
+      const grid = document.getElementById('albumViewGrid');
+      let slideWrap = document.getElementById('albumSlideBtnWrap');
+      if (!slideWrap && grid && grid.parentNode) {
+        slideWrap = document.createElement('div');
+        slideWrap.id = 'albumSlideBtnWrap';
+        slideWrap.style.cssText = 'text-align:center; margin-bottom:10px;';
+        grid.parentNode.insertBefore(slideWrap, grid);
+      }
+      if (slideWrap) {
+        slideWrap.innerHTML = '';
+        if ((a.photos || []).length > 0) {
+          const sb = document.createElement('button');
+          sb.type = 'button';
+          sb.className = 'cal-btn';
+          sb.textContent = '🎬 Lancer le diaporama';
+          sb.onclick = () => openAlbumSlideshow(idx, 0);
+          slideWrap.appendChild(sb);
+        }
+      }
+      grid.innerHTML = (a.photos || []).map((p, pIdx) => {
+        const sp = editoEsc(pageImgSafe(p));
+        return sp ? `
         <div class="photo-wrapper">
           ${isAdmin ? `<button class="btn-del-photo" onclick="deletePhoto(${idx}, ${pIdx})">🗑️</button>` : ''}
-          <img src="${p}" onclick="window.open('${p}','_blank')">
+          <img src="${sp}" loading="lazy" onclick="openAlbumSlideshow(${idx}, ${pIdx})">
         </div>
-      `).join('');
+      ` : '';
+      }).join('');
       document.getElementById('albumViewToolbar').style.display = isAdmin ? 'block' : 'none';
       document.getElementById('photoAlbumId').value = idx;
       openModal('modalAlbumView');
