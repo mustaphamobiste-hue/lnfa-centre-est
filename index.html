@@ -868,7 +868,7 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function () 
 
   /* ===== BOUTON RADIO DIRECT ===== */
 .radio-live-btn {
-  display: flex;
+  display: none;
   align-items: center;
   justify-content: center;
   gap: 8px;
@@ -5001,7 +5001,40 @@ window.scrollToComments = function() {
         console.error('Erreur sauvegarde générale', e); 
       }
     }
-
+function updateRadioUI() {
+      const rBtn = document.querySelector('.radio-live-btn');
+      if (rBtn) {
+        rBtn.style.display = data.radio ? 'flex' : 'none';
+        if (!rBtn.getAttribute('target')) {
+          rBtn.setAttribute('target', '_blank');
+          rBtn.setAttribute('rel', 'noopener');
+        }
+      }
+      const panelRow = document.querySelector('#adminPanel div div');
+      if (panelRow) {
+        let admBtn = document.getElementById('btnToggleRadio');
+        if (!admBtn) {
+          admBtn = document.createElement('button');
+          admBtn.id = 'btnToggleRadio';
+          admBtn.type = 'button';
+          admBtn.style.cssText = 'font-size:11px; padding:4px 8px;';
+          admBtn.onclick = async () => {
+            if (!isAdmin || !db || !auth || !auth.currentUser) return;
+            const next = !data.radio;
+            try {
+              await set(ref(db, 'data_v10/radio'), next);
+              data.radio = next;
+              updateRadioUI();
+            } catch (e) {
+              alert('Erreur radio : ' + e.message);
+            }
+          };
+          panelRow.appendChild(admBtn);
+        }
+        admBtn.textContent = data.radio ? '📻 Radio : ON 🟢' : '📻 Radio : OFF';
+        admBtn.style.background = data.radio ? '#16a34a' : '#475569';
+      }
+    }
     function renderAll() {
       try {
         initJourneesSelectors();
@@ -5027,6 +5060,7 @@ window.scrollToComments = function() {
       try { renderAgenda(); } catch (e) { console.warn('Calendrier:', e); }
       try { renderStadeGallery(); } catch (e) { console.warn('Galerie stade:', e); }
       try { renderFooter(); } catch (e) { console.warn('Pied de page:', e); }
+      try { updateRadioUI(); } catch (e) { console.warn('Radio:', e); }
     }
 
     function loadFromFirebase() {
@@ -5063,6 +5097,7 @@ window.scrollToComments = function() {
               if (fb.dirigeants) data.dirigeants = toArr(fb.dirigeants) || [];
               if (fb.mob) data.mob = fb.mob;
               if (fb.live) data.live = fb.live;
+              data.radio = !!fb.radio;
               data.edito = fb.edito || null;
               data.editoArchive = toArr(fb.editoArchive) || [];
               data.mobArchive = fb.mobArchive || {};
