@@ -2779,76 +2779,263 @@ function closeModal(id) {
         let y = headerH;
 
         if (mode === 'classement') {
-          const cols = { pos: 72, eq: 146, j: 530, g: 590, n: 650, p: 710, bp: 775, bc: 840, diff: 915, pts: 1002 };
-          rrect(ctx, 36, y, W - 72, 46, 8);
-          ctx.fillStyle = '#0a0f0c';
+          const topH = 228;
+          const tblHeadH = 54;
+          const rowH = 60;
+          const cardPadBot = 12;
+          const botH = 98 + penLines.length * 28;
+          const Hc = topH + tblHeadH + classement.length * rowH + cardPadBot + botH;
+          canvas.height = Hc;
+
+          // Fond stade + projecteurs emeraude + pelouse en bas
+          const stBg = ctx.createLinearGradient(0, 0, 0, Hc);
+          stBg.addColorStop(0, '#030805');
+          stBg.addColorStop(0.25, '#07170d');
+          stBg.addColorStop(0.82, '#040c07');
+          stBg.addColorStop(1, '#0b3a1d');
+          ctx.fillStyle = stBg;
+          ctx.fillRect(0, 0, W, Hc);
+
+          const beamL = ctx.createRadialGradient(85, 15, 10, 85, 15, 430);
+          beamL.addColorStop(0, 'rgba(167, 243, 208, 0.25)');
+          beamL.addColorStop(0.45, 'rgba(0, 230, 118, 0.09)');
+          beamL.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = beamL;
+          ctx.fillRect(0, 0, W, 460);
+
+          const beamR = ctx.createRadialGradient(W - 85, 15, 10, W - 85, 15, 460);
+          beamR.addColorStop(0, 'rgba(187, 247, 208, 0.28)');
+          beamR.addColorStop(0.45, 'rgba(0, 230, 118, 0.10)');
+          beamR.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = beamR;
+          ctx.fillRect(0, 0, W, 460);
+
+          // Pelouse verte tout en bas
+          const grassY = Hc - 150;
+          const grGrad = ctx.createLinearGradient(0, grassY, 0, Hc);
+          grGrad.addColorStop(0, 'rgba(11, 58, 29, 0)');
+          grGrad.addColorStop(0.55, 'rgba(16, 82, 40, 0.72)');
+          grGrad.addColorStop(1, '#146231');
+          ctx.fillStyle = grGrad;
+          ctx.fillRect(0, grassY, W, 150);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
+          for (let gx = 0; gx < W; gx += 90) ctx.fillRect(gx, Hc - 110, 45, 110);
+
+          // Coins haut gauche (Mobistes) & haut droit (Devise)
+          ctx.textBaseline = 'middle';
+          if (logoMap.__CRAB) ctx.drawImage(logoMap.__CRAB, 42, 30, 40, 33);
+          ctx.textAlign = 'left';
+          ctx.font = '900 22px Montserrat, sans-serif';
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText('MOB', 90, 46);
+          const mobW0 = ctx.measureText('MOB').width;
+          ctx.fillStyle = '#00e676';
+          ctx.fillText('ISTES', 90 + mobW0, 46);
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '700 13px Montserrat, sans-serif';
+          ctx.fillText('SITE INDÉPENDANT', 44, 76);
+
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#e2e8f0';
+          ctx.font = '800 15px Montserrat, sans-serif';
+          ctx.fillText('CRABE UN JOUR', W - 44, 40);
+          ctx.fillStyle = '#00e676';
+          ctx.fillText('MOB TOUJOURS', W - 44, 62);
+
+          // Grand titre centre facon broadcast
+          ctx.textAlign = 'center';
+          const titGrad = ctx.createLinearGradient(0, 38, 0, 96);
+          titGrad.addColorStop(0, '#ffffff');
+          titGrad.addColorStop(1, '#cbd5e1');
+          ctx.save();
+          ctx.shadowColor = 'rgba(0,0,0,0.75)';
+          ctx.shadowBlur = 16;
+          ctx.fillStyle = titGrad;
+          ctx.font = 'italic 900 62px Montserrat, sans-serif';
+          ctx.fillText('LIGUE 2', W / 2, 68);
+          ctx.restore();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '900 27px Montserrat, sans-serif';
+          ctx.fillText('C L A S S E M E N T', W / 2, 120);
+
+          const jMaxTxt = (document.getElementById('selectJourneeClas') || {}).value || 'all';
+          const subLbl = jMaxTxt === 'all' ? 'C E N T R E - E S T   •   2 0 2 6 - 2 7' : ('C E N T R E - E S T   •   A P R È S   J ' + jMaxTxt);
+          ctx.fillStyle = '#00e676';
+          ctx.font = '800 18px Montserrat, sans-serif';
+          ctx.fillText(subLbl, W / 2, 156);
+
+          const menTxt = 'Site indépendant de supporters';
+          ctx.font = '800 17px Montserrat, sans-serif';
+          const menW = ctx.measureText(menTxt).width;
+          const crW = logoMap.__CRAB ? 22 : 0;
+          const menX = (W - (menW + (crW ? crW + 7 : 0))) / 2;
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fillText(menTxt, menX, 192);
+          if (logoMap.__CRAB) ctx.drawImage(logoMap.__CRAB, menX + menW + 7, 183, 22, 18);
+
+          // Cadre principal vitre sombre + bordure vert neon
+          const cardX = 36, cardW = W - 72, cardY = topH - 6;
+          const cardH = tblHeadH + classement.length * rowH + cardPadBot;
+          ctx.save();
+          ctx.shadowColor = 'rgba(0, 230, 118, 0.42)';
+          ctx.shadowBlur = 18;
+          rrect(ctx, cardX, cardY, cardW, cardH, 18);
+          ctx.fillStyle = 'rgba(5, 13, 8, 0.88)';
           ctx.fill();
-          ctx.fillStyle = '#fbbf24';
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = '#00e676';
+          ctx.stroke();
+          ctx.restore();
+
+          // En-tete du tableau
+          const cols = { pos: 76, eq: 158, j: 516, g: 572, n: 628, p: 684, pm: 768, diff: 862, pts: 974 };
+          y = cardY;
+          ctx.save();
+          rrect(ctx, cardX, y, cardW, tblHeadH, 18);
+          ctx.clip();
+          ctx.fillStyle = 'rgba(0, 143, 76, 0.22)';
+          ctx.fillRect(cardX, y, cardW, tblHeadH);
+          ctx.restore();
+
+          ctx.strokeStyle = '#00e676';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(cardX + 12, y + tblHeadH);
+          ctx.lineTo(cardX + cardW - 12, y + tblHeadH);
+          ctx.stroke();
+
+          ctx.fillStyle = '#ffffff';
           ctx.font = '900 19px Montserrat, sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText('Pos', cols.pos, y + 24);
+          ctx.fillText('#', cols.pos, y + 28);
           ctx.textAlign = 'left';
-          ctx.fillText('Équipe', cols.eq - 36, y + 24);
+          ctx.fillText('Équipe', cols.eq - 38, y + 28);
           ctx.textAlign = 'center';
-          ['j','g','n','p','bp','bc','diff','pts'].forEach((k, idx) => {
-            ctx.fillText(['J','G','N','P','BP','BC','Diff','Pts'][idx], cols[k], y + 24);
+          ['j','g','n','p','pm','diff','pts'].forEach((k, i) => {
+            ctx.fillText(['J','G','N','P','+/-','Diff','PTS'][i], cols[k], y + 28);
           });
-          y += 54;
+          y += tblHeadH;
 
+          // Lignes des 16 equipes
           classement.forEach((c, idx) => {
             const pos = idx + 1;
             const isMob = c.equipe === 'MO Béjaïa';
-            rrect(ctx, 36, y, W - 72, 50, 8);
-            if (pos === 1) ctx.fillStyle = 'rgba(0, 230, 118, 0.20)';
-            else if (pos <= 3) ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
-            else if (pos >= 14) ctx.fillStyle = 'rgba(239, 68, 68, 0.16)';
-            else ctx.fillStyle = idx % 2 === 0 ? '#101612' : '#131b15';
-            ctx.fill();
 
-            if (pos === 1 || pos <= 3 || pos >= 14) {
-              ctx.fillStyle = pos === 1 ? '#00e676' : (pos <= 3 ? '#38bdf8' : '#ef4444');
-              ctx.fillRect(36, y + 4, 7, 42);
+            if (isMob) {
+              ctx.fillStyle = 'rgba(0, 230, 118, 0.30)';
+              ctx.fillRect(cardX + 3, y + 1, cardW - 6, rowH - 2);
+            } else if (pos === 1) {
+              ctx.fillStyle = 'rgba(14, 165, 233, 0.30)';
+              ctx.fillRect(cardX + 3, y + 1, cardW - 6, rowH - 2);
+            } else if (pos === 2 || pos === 3) {
+              ctx.fillStyle = 'rgba(245, 158, 11, 0.28)';
+              ctx.fillRect(cardX + 3, y + 1, cardW - 6, rowH - 2);
+            } else if (pos >= 14) {
+              ctx.fillStyle = 'rgba(239, 68, 68, 0.28)';
+              ctx.fillRect(cardX + 3, y + 1, cardW - 6, rowH - 2);
+            } else if (idx % 2 === 1) {
+              ctx.fillStyle = 'rgba(255, 255, 255, 0.025)';
+              ctx.fillRect(cardX + 3, y + 1, cardW - 6, rowH - 2);
+            }
+
+            if (idx < classement.length - 1) {
+              ctx.strokeStyle = isMob ? 'rgba(0, 230, 118, 0.65)' : (pos === 1 ? 'rgba(56, 189, 248, 0.45)' : (pos <= 3 ? 'rgba(251, 191, 36, 0.40)' : (pos >= 14 ? 'rgba(248, 113, 113, 0.40)' : 'rgba(0, 230, 118, 0.22)')));
+              ctx.lineWidth = (isMob || pos <= 3 || pos >= 14) ? 1.5 : 1;
+              ctx.beginPath();
+              ctx.moveTo(cardX + 14, y + rowH);
+              ctx.lineTo(cardX + cardW - 14, y + rowH);
+              ctx.stroke();
+            }
+
+            if (pos === 1 || pos <= 3 || pos >= 14 || isMob) {
+              ctx.fillStyle = pos === 1 ? '#38bdf8' : (pos <= 3 ? '#fbbf24' : (pos >= 14 ? '#ef4444' : '#00e676'));
+              rrect(ctx, cardX + 8, y + 6, 8, rowH - 12, 4);
+              ctx.fill();
+            }
+
+            const ry = y + rowH / 2 + 1;
+            ctx.textAlign = 'center';
+            ctx.font = '900 22px Montserrat, sans-serif';
+            ctx.fillStyle = isMob ? '#00e676' : (pos === 1 ? '#7dd3fc' : (pos <= 3 ? '#fde047' : (pos >= 14 ? '#fca5a5' : '#ffffff')));
+            ctx.fillText(String(pos), cols.pos, ry);
+
+            drawLogo(ctx, logoMap, c.equipe, cols.eq - 22, ry - 1, 38);
+            ctx.textAlign = 'left';
+            let tSz = 22;
+            const maxTeamW = isMob ? 286 : 318;
+            while (tSz > 17) {
+              ctx.font = (isMob ? '900 ' : '800 ') + tSz + 'px Montserrat, sans-serif';
+              if (ctx.measureText(c.equipe).width <= maxTeamW) break;
+              tSz--;
+            }
+            const teamTxt = fitText(ctx, c.equipe, maxTeamW);
+            ctx.fillStyle = isMob ? '#00e676' : (pos === 1 ? '#e0f2fe' : (pos <= 3 ? '#fef3c7' : (pos >= 14 ? '#fee2e2' : '#ffffff')));
+            ctx.fillText(teamTxt, cols.eq + 12, ry);
+            if (isMob && logoMap.__CRAB) {
+              const tw = ctx.measureText(teamTxt).width;
+              ctx.drawImage(logoMap.__CRAB, cols.eq + 12 + tw + 8, ry - 11, 25, 21);
             }
 
             ctx.textAlign = 'center';
-            ctx.font = '900 20px Montserrat, sans-serif';
-            ctx.fillStyle = isMob ? '#fbbf24' : '#ffffff';
-            ctx.fillText(pos === 1 ? '🥇' : (pos === 2 ? '🥈' : (pos === 3 ? '🥉' : String(pos))), cols.pos, y + 26);
+            ctx.font = '700 20px Montserrat, sans-serif';
+            ctx.fillStyle = isMob ? '#a7f3d0' : '#e2e8f0';
+            ctx.fillText(String(c.j), cols.j, ry);
+            ctx.fillText(String(c.g), cols.g, ry);
+            ctx.fillText(String(c.n), cols.n, ry);
+            ctx.fillText(String(c.p), cols.p, ry);
+            ctx.fillText(`${c.bp}-${c.bc}`, cols.pm, ry);
 
-            drawLogo(ctx, logoMap, c.equipe, cols.eq - 20, y + 25, 30);
-            ctx.textAlign = 'left';
-            ctx.font = (isMob ? '900' : '700') + ' 20px Montserrat, sans-serif';
-            ctx.fillStyle = isMob ? '#fbbf24' : '#ffffff';
-            ctx.fillText(fitText(ctx, c.equipe, 340), cols.eq + 6, y + 26);
+            ctx.font = '800 20px Montserrat, sans-serif';
+            ctx.fillStyle = c.diff > 0 ? '#00e676' : (c.diff < 0 ? '#f87171' : '#cbd5e1');
+            ctx.fillText(c.diff > 0 ? '+' + c.diff : String(c.diff), cols.diff, ry);
 
-            ctx.textAlign = 'center';
-            ctx.font = '700 19px Montserrat, sans-serif';
-            ctx.fillStyle = isMob ? '#fbbf24' : '#cbd5e1';
-            ctx.fillText(String(c.j), cols.j, y + 26);
-            ctx.fillText(String(c.g), cols.g, y + 26);
-            ctx.fillText(String(c.n), cols.n, y + 26);
-            ctx.fillText(String(c.p), cols.p, y + 26);
-            ctx.fillText(String(c.bp), cols.bp, y + 26);
-            ctx.fillText(String(c.bc), cols.bc, y + 26);
-            ctx.fillText(c.diff > 0 ? '+' + c.diff : String(c.diff), cols.diff, y + 26);
-            ctx.font = '900 22px Montserrat, sans-serif';
-            ctx.fillStyle = isMob ? '#fbbf24' : '#00e676';
-            ctx.fillText(String(c.pts), cols.pts, y + 26);
-            y += 56;
+            const pGrad = ctx.createLinearGradient(0, ry - 20, 0, ry + 20);
+            let pTxtCol = '#ffffff', pBorder = 'rgba(0, 230, 118, 0.35)';
+            if (isMob) {
+              pGrad.addColorStop(0, '#00e676'); pGrad.addColorStop(1, '#00b359');
+              pTxtCol = '#04140a'; pBorder = '#a7f3d0';
+            } else if (pos === 1) {
+              pGrad.addColorStop(0, '#38bdf8'); pGrad.addColorStop(1, '#0284c7');
+              pTxtCol = '#04141d'; pBorder = '#bae6fd';
+            } else if (pos <= 3) {
+              pGrad.addColorStop(0, '#fbbf24'); pGrad.addColorStop(1, '#d97706');
+              pTxtCol = '#140d02'; pBorder = '#fde68a';
+            } else if (pos >= 14) {
+              pGrad.addColorStop(0, '#f87171'); pGrad.addColorStop(1, '#dc2626');
+              pTxtCol = '#ffffff'; pBorder = '#fecaca';
+            } else {
+              pGrad.addColorStop(0, '#0f5c35'); pGrad.addColorStop(1, '#083820');
+            }
+            rrect(ctx, cols.pts - 32, ry - 20, 64, 40, 9);
+            ctx.fillStyle = pGrad;
+            ctx.fill();
+            ctx.lineWidth = (isMob || pos <= 3 || pos >= 14) ? 1.5 : 1;
+            ctx.strokeStyle = pBorder;
+            ctx.stroke();
+            ctx.font = '900 24px Montserrat, sans-serif';
+            ctx.fillStyle = pTxtCol;
+            ctx.fillText(String(c.pts), cols.pts, ry + 1);
+
+            y += rowH;
           });
 
-          y += 16;
+          y += cardPadBot + 22;
           ctx.textAlign = 'center';
-          ctx.font = '700 18px Montserrat, sans-serif';
-          ctx.fillStyle = '#cbd5e1';
-          ctx.fillText('🟢 Montée      🔵 Play-off      🔴 Relégation', W / 2, y + 10);
-          y += 38;
+          ctx.font = '800 18px Montserrat, sans-serif';
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText('🔵 Accession      🟡 Play-off      🔴 Relégation', W / 2, y);
+          y += 30;
           penLines.forEach(line => {
             ctx.fillStyle = '#fca5a5';
             ctx.font = '700 17px Montserrat, sans-serif';
-            ctx.fillText(fitText(ctx, line, W - 80), W / 2, y + 8);
+            ctx.fillText(fitText(ctx, line, W - 80), W / 2, y);
             y += 28;
           });
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+          ctx.font = '700 17px Montserrat, sans-serif';
+          ctx.fillText('L I G U E  2  C E N T R E - E S T   |   2 0 2 6 - 2 7', W / 2, Hc - 24);
         } else if (matches.length === 0) {
           ctx.textAlign = 'center';
           ctx.fillStyle = '#8b9b90';
@@ -4504,7 +4691,7 @@ function closeModal(id) {
     function renderBreves() {
       const ticker = document.getElementById('tickerContent');
       const list = data.breves || [];
-      ticker.innerHTML = list.map(b => '<span class="tk-item">' + breveImgHtml(b, 'tk-img') + editoEsc(b.titre) + '</span><span class="tk-sep">•</span>').join('');
+      ticker.innerHTML = list.slice(0, 8).map(b => '<span class="tk-item">' + breveImgHtml(b, 'tk-img') + editoEsc(b.titre) + '</span><span class="tk-sep">•</span>').join('');
       ticker.style.animationDuration = Math.max(25, Math.round(ticker.scrollWidth / 60)) + 's';
 
       const admToolbar = document.getElementById('allBrevesAdminToolbar');
